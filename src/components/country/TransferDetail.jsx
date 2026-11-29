@@ -90,15 +90,28 @@ export default function TransferDetail() {
   const [errors,      setErrors]     = useState({});
   const [bookingRef,  setBookingRef] = useState('');
 
-  const pickups  = DEFAULT_PICKUPS[startDest] || [];
-  const vehicles = raw?.vehicles || ['Sedan','SUV','Van'];
+  const customPickups = raw?.pickupPoints || raw?.pickup_points;
+  const pickups  = customPickups?.length ? customPickups : (DEFAULT_PICKUPS[startDest] || []);
+  const vehicleOptions = raw?.vehicleOptions || raw?.vehicle_options;
+  const vehicles = vehicleOptions?.length
+    ? vehicleOptions.map(v => v.name)
+    : (raw?.vehicles?.length ? raw.vehicles : ['Sedan', 'SUV', 'Van']);
+  const vehicleMeta = name => {
+    const found = vehicleOptions?.find(v => v.name === name);
+    return {
+      cap: found?.capacity || VEHICLE_CAPS[name] || '',
+      extra: found ? (Number(found.extra_price) || 0) : (VEHICLE_PRICES[name] || 0),
+    };
+  };
 
-  const base      = raw ? parseFloat((raw.price || '$0').replace(/[^0-9.]/g,'')) : 0;
-  const vExtra    = VEHICLE_PRICES[vehicle] || 0;
-  const pp        = base + vExtra;
-  const subtotal  = pp * adults + pp * 0.5 * kids.length;
-  const disc      = promoOk ? Math.round(subtotal * 0.1) : 0;
-  const total     = subtotal - disc;
+  const base       = raw ? parseFloat(String(raw.price || '0').replace(/[^0-9.]/g, '')) || 0 : 0;
+  const vExtra     = vehicleMeta(vehicle).extra;
+  const pp         = base + vExtra;
+  const rawChild   = raw?.childPrice ?? raw?.child_price;
+  const childRate  = rawChild != null ? Number(rawChild) : pp * 0.5;
+  const subtotal   = pp * adults + childRate * kids.length;
+  const disc       = promoOk ? Math.round(subtotal * 0.1) : 0;
+  const total      = subtotal - disc;
 
   function validate() {
     const e = {};
@@ -614,18 +627,21 @@ export default function TransferDetail() {
           </div>
 
           <div className="td2-vehicles">
-            {vehicles.map(v => (
-              <button type="button" key={v}
-                className={`td2-veh${vehicle === v ? ' sel' : ''}`}
-                onClick={() => setVehicle(v)}>
-                <span className="td2-veh-icon">{VEHICLE_ICONS[v] || '🚗'}</span>
-                <span className="td2-veh-name">{v}</span>
-                <span className="td2-veh-cap">{VEHICLE_CAPS[v] || ''}</span>
-                {VEHICLE_PRICES[v] > 0
-                  ? <span className="td2-veh-price">+${VEHICLE_PRICES[v]}</span>
-                  : <span className="td2-veh-price" style={{color:'#16a34a'}}>Base</span>}
-              </button>
-            ))}
+            {vehicles.map(v => {
+              const meta = vehicleMeta(v);
+              return (
+                <button type="button" key={v}
+                  className={`td2-veh${vehicle === v ? ' sel' : ''}`}
+                  onClick={() => setVehicle(v)}>
+                  <span className="td2-veh-icon">{VEHICLE_ICONS[v] || '🚗'}</span>
+                  <span className="td2-veh-name">{v}</span>
+                  <span className="td2-veh-cap">{meta.cap}</span>
+                  {meta.extra > 0
+                    ? <span className="td2-veh-price">+${meta.extra}</span>
+                    : <span className="td2-veh-price" style={{color:'#16a34a'}}>Base</span>}
+                </button>
+              );
+            })}
           </div>
 
           {/* PASSENGERS + DATE */}
@@ -768,7 +784,7 @@ export default function TransferDetail() {
               {kids.map((k, i) => (
                 <div className="td2-price-row" key={i}>
                   <span>Child ({k.age} yr)</span>
-                  <span>${(pp * 0.5).toFixed(0)}</span>
+                  <span>${childRate.toFixed(0)}</span>
                 </div>
               ))}
               {promoOk && (
@@ -794,7 +810,17 @@ export default function TransferDetail() {
             <div className="td2-trust">🔒 Free cancellation · Instant booking</div>
           </div>
 
-          
+          {raw?.features?.length > 0 && (
+            <div className="td2-info-card">
+              <div className="td2-info-title">Route Highlights</div>
+              {raw.features.map((f, i) => (
+                <div className="td2-info-row" key={i}>
+                  <span className="td2-info-icon">✓</span>
+                  <span className="td2-info-text">{f}</span>
+                </div>
+              ))}
+            </div>
+          )}
 
         </div>
       </div>

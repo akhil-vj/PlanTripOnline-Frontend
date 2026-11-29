@@ -5,63 +5,136 @@ import {
   ActiveToggle, SkeletonRow, ErrorBanner, TableActions,
   SlidePanel, Field, inputStyle, SaveButton, FormMessage,
   CountrySelect, CountryFilterBar, DestinationSelect, ImageUpload, sanitize,
+  SectionHeading, RepeaterList, StringListInput, parseCSV,
 } from './ContentShared';
 
-/* ── CSV parser ───────────────────────────────────────────────────────────── */
-function parseCSV(text) {
-  const lines = text.trim().split('\n');
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-  return lines.slice(1).map(line => {
-    const vals = []; let cur = ''; let inQ = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') { inQ = !inQ; }
-      else if (ch === ',' && !inQ) { vals.push(cur); cur = ''; }
-      else { cur += ch; }
-    }
-    vals.push(cur);
-    return Object.fromEntries(headers.map((h, i) => [h, (vals[i] ?? '').trim()]));
-  });
+const toList = val => Array.isArray(val) ? val : (typeof val === 'string' && val.trim() ? val.split('\n').map(s => s.trim()).filter(Boolean) : []);
+const cleanList = arr => (Array.isArray(arr) ? arr.map(s => String(s).trim()).filter(Boolean) : []);
+
+function initVehicleOptions(initial) {
+  if (Array.isArray(initial.vehicle_options) && initial.vehicle_options.length) {
+    return initial.vehicle_options.map(v => ({
+      name: v.name || '',
+      capacity: v.capacity || '',
+      extra_price: v.extra_price ?? '',
+    }));
+  }
+  if (Array.isArray(initial.vehicles)) {
+    return initial.vehicles.map(v =>
+      typeof v === 'string'
+        ? { name: v, capacity: '', extra_price: '' }
+        : { name: v.name || '', capacity: v.capacity || '', extra_price: v.extra_price ?? '' }
+    );
+  }
+  if (typeof initial.vehicles === 'string' && initial.vehicles.trim()) {
+    return initial.vehicles.split(',').map(s => s.trim()).filter(Boolean).map(name => ({
+      name, capacity: '', extra_price: '',
+    }));
+  }
+  return [];
 }
 
 function TransferForm({ initial = {}, onSave, saving, msg }) {
   const [d, setD] = useState({
-    country_id: '', slug: '', title: '', from_location: '', to_location: '',
-    duration: '', price: '', image: '', vehicles: '', description: '', is_active: true,
+    country_id: '', destination_id: '', slug: '', title: '', from_location: '', to_location: '',
+    duration: '', price: '', child_price: '', image: '', description: '',
+    is_active: true, is_featured: false,
     ...sanitize(initial),
-    vehicles: Array.isArray(initial.vehicles) ? initial.vehicles.join(', ') : (initial.vehicles || ''),
+    vehicle_options: initVehicleOptions(initial),
+    features: toList(initial.features),
+    pickup_points: toList(initial.pickup_points),
   });
   const set = k => e => setD(p => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const submit = e => {
     e.preventDefault();
-    onSave({ ...d, price: parseFloat(d.price) || 0, vehicles: d.vehicles.split(',').map(v => v.trim()).filter(Boolean) });
+    const cleanedVehicles = (d.vehicle_options || [])
+      .filter(v => v.name?.trim())
+      .map(v => ({
+        name: v.name.trim(),
+        capacity: (v.capacity || '').trim(),
+        extra_price: parseFloat(v.extra_price) || 0,
+      }));
+    const childPrice = d.child_price !== '' ? parseFloat(d.child_price) : null;
+    onSave({
+      ...d,
+      price: parseFloat(d.price) || 0,
+      child_price: Number.isFinite(childPrice) ? childPrice : null,
+      vehicles: cleanedVehicles.map(v => v.name),
+      vehicle_options: cleanedVehicles,
+      features: cleanList(d.features),
+      pickup_points: cleanList(d.pickup_points),
+    });
   };
   return (
     <form onSubmit={submit}>
       <FormMessage msg={msg} />
-      <Field label="Country" required>
-        <CountrySelect value={d.country_id} onChange={v => setD(p => ({ ...p, country_id: v, destination_id: '' }))} />
-      </Field>
-      <Field label="Destination City" hint="Which city is this transfer route in?">
-        <DestinationSelect countryId={d.country_id} value={d.destination_id} onChange={v => setD(p => ({ ...p, destination_id: v }))} />
-      </Field>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <Field label="Country" required>
+          <CountrySelect value={d.country_id} onChange={v => setD(p => ({ ...p, country_id: v, destination_id: '' }))} />
+        </Field>
+        <Field label="Destination City" hint="Which city is this transfer route in?">
+          <DestinationSelect countryId={d.country_id} value={d.destination_id} onChange={v => setD(p => ({ ...p, destination_id: v }))} />
+        </Field>
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <Field label="Title" required><input style={inputStyle} value={d.title} onChange={set('title')} required placeholder="Bangkok Airport to City" /></Field>
-        <Field label="Slug"><input style={inputStyle} value={d.slug} onChange={set('slug')} placeholder="bkk-airport-city" /></Field>
+        <Field label="Slug" hint="Auto-generated if blank"><input style={inputStyle} value={d.slug} onChange={set('slug')} placeholder="bkk-airport-city" /></Field>
         <Field label="From Location" required><input style={inputStyle} value={d.from_location} onChange={set('from_location')} required placeholder="Suvarnabhumi Airport" /></Field>
         <Field label="To Location" required><input style={inputStyle} value={d.to_location} onChange={set('to_location')} required placeholder="Bangkok City Center" /></Field>
         <Field label="Duration"><input style={inputStyle} value={d.duration} onChange={set('duration')} placeholder="45-60 min" /></Field>
-        <Field label="Base Price (USD)" required><input style={inputStyle} type="number" step="0.01" value={d.price} onChange={set('price')} required placeholder="25" /></Field>
-        <Field label="Vehicles (comma separated)" hint="e.g. Sedan, SUV, Van"><input style={inputStyle} value={d.vehicles} onChange={set('vehicles')} placeholder="Sedan, SUV, Van" /></Field>
       </div>
+
+      <SectionHeading title="Pricing" />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <Field label="Base Price / Adult (USD)" required><input style={inputStyle} type="number" step="0.01" min="0" value={d.price} onChange={set('price')} required placeholder="25" /></Field>
+        <Field label="Child Price (USD)" hint="Default: 50% of adult rate"><input style={inputStyle} type="number" step="0.01" min="0" value={d.child_price} onChange={set('child_price')} placeholder="12.50" /></Field>
+      </div>
+
+      <SectionHeading title="Vehicle Options" />
+      <Field label="Vehicles, Capacity & Surcharge" hint="Extra price is added per person on top of Base Price">
+        <RepeaterList
+          items={d.vehicle_options}
+          onChange={vehicle_options => setD(p => ({ ...p, vehicle_options }))}
+          addLabel="+ Add Vehicle"
+          emptyItem={{ name: '', capacity: '', extra_price: '' }}
+          fields={[
+            { key: 'name', placeholder: 'Sedan / SUV / Van' },
+            { key: 'capacity', placeholder: '1–3 pax', width: '110px' },
+            { key: 'extra_price', type: 'number', placeholder: '0', width: '96px', prefix: '+$' },
+          ]}
+        />
+      </Field>
+
+      <SectionHeading title="Route Details & Media" />
       <Field label="Image">
         <ImageUpload value={d.image} onChange={url => setD(p => ({ ...p, image: url }))} />
       </Field>
       <Field label="Description">
         <textarea style={{ ...inputStyle, minHeight: 70, resize: 'vertical' }} value={d.description} onChange={set('description')} placeholder="Comfortable airport transfer with meet & greet service." />
       </Field>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '.85rem', fontWeight: 600, marginBottom: 14 }}><input type="checkbox" checked={d.is_active} onChange={set('is_active')} /> Active</label>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <Field label="Route Features" hint="Shown in Route Highlights card">
+          <StringListInput
+            items={d.features}
+            onChange={features => setD(p => ({ ...p, features }))}
+            placeholder="Private Air-conditioned Vehicle"
+            addLabel="+ Add Feature"
+          />
+        </Field>
+        <Field label="Custom Pick-up Points" hint="Optional — overrides default city pick-up dropdown">
+          <StringListInput
+            items={d.pickup_points}
+            onChange={pickup_points => setD(p => ({ ...p, pickup_points }))}
+            placeholder="Suvarnabhumi Airport (BKK)"
+            addLabel="+ Add Pick-up Point"
+          />
+        </Field>
+      </div>
+
+      <div style={{ display: 'flex', gap: 20, margin: '14px 0' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '.85rem', fontWeight: 600 }}><input type="checkbox" checked={d.is_active} onChange={set('is_active')} /> Active</label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '.85rem', fontWeight: 600 }}><input type="checkbox" checked={d.is_featured} onChange={set('is_featured')} /> Featured</label>
+      </div>
       <SaveButton saving={saving} label={initial.id ? 'Update Transfer' : 'Create Transfer'} />
     </form>
   );
@@ -118,15 +191,20 @@ export default function TransfersManager() {
       let ok = 0, fail = 0;
       for (const row of rows) {
         try {
+          const vehicles = row.vehicles ? row.vehicles.split('|').map(v => v.trim()).filter(Boolean) : [];
           const payload = {
             title: row.title || '', slug: row.slug || '',
             from_location: row.from_location || '', to_location: row.to_location || '',
             duration: row.duration || '', price: parseFloat(row.price) || 0,
+            child_price: row.child_price ? (parseFloat(row.child_price) || null) : null,
             description: row.description || '', image: row.image || '',
             country_id: row.country_id || '', destination_id: row.destination_id || '',
             is_active: row.is_active !== 'false' && row.is_active !== '0',
+            is_featured: row.is_featured === 'true' || row.is_featured === '1',
             vehicle_type: row.vehicle_type || '',
+            vehicles,
             features: row.features ? row.features.split('|').filter(Boolean) : [],
+            pickup_points: row.pickup_points ? row.pickup_points.split('|').filter(Boolean) : [],
           };
           if (!payload.slug && payload.title) payload.slug = payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
           await adminPost('/api/admin/transfers', payload);

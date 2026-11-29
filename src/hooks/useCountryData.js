@@ -51,9 +51,14 @@ function normaliseTours(arr) {
     duration:    t.duration || '',
     description: t.description || '',
     features:    Array.isArray(t.features) ? t.features : [],
+    inclusions:  Array.isArray(t.inclusions) && t.inclusions.length ? t.inclusions : undefined,
+    exclusions:  Array.isArray(t.exclusions) && t.exclusions.length ? t.exclusions : undefined,
+    itinerary:   Array.isArray(t.itinerary)  && t.itinerary.length  ? t.itinerary  : undefined,
+    addons:      Array.isArray(t.addons)     && t.addons.length     ? t.addons     : undefined,
     rating:      t.rating || 0,
     reviews:     t.reviews_count ?? t.reviews ?? 0,
     price:       t.price ? `$${t.price}` : '',
+    childPrice:  t.child_price != null ? Number(t.child_price) : undefined,
     is_active:   t.is_active !== false,
     is_featured: !!t.is_featured,
   }));
@@ -91,28 +96,39 @@ function normaliseHotels(arr) {
 
 function normalisePkgs(arr) {
   return arr.map(p => ({
-    id:       p.slug || p.id,
-    title:    p.title,
-    subtitle: p.subtitle || '',
-    image:    p.image || '',
-    badge:    p.badge || '',
-    duration: p.duration || '',
-    price:    p.price ? `$${Number(p.price).toLocaleString()}` : '',
-    includes: Array.isArray(p.includes) ? p.includes : [],
+    id:          p.slug || p.id,
+    title:       p.title,
+    subtitle:    p.subtitle || '',
+    description: p.description || '',
+    image:       p.image || '',
+    badge:       p.badge || '',
+    duration:    p.duration || '',
+    price:       p.price ? `$${Number(p.price).toLocaleString()}` : '',
+    childPrice:  p.child_price != null ? Number(p.child_price) : undefined,
+    includes:    Array.isArray(p.includes) ? p.includes : [],
+    highlights:  Array.isArray(p.highlights) ? p.highlights : [],
+    inclusions:  Array.isArray(p.inclusions) && p.inclusions.length ? p.inclusions : undefined,
+    exclusions:  Array.isArray(p.exclusions) && p.exclusions.length ? p.exclusions : undefined,
+    itinerary:   Array.isArray(p.itinerary)  && p.itinerary.length  ? p.itinerary  : undefined,
+    terms:       p.terms || '',
   }));
 }
 
 function normaliseTrfs(arr) {
   return arr.map(t => ({
-    id:          t.slug || t.id,
-    title:       t.title,
-    from:        t.from_location || t.from || '',
-    to:          t.to_location   || t.to   || '',
-    duration:    t.duration || '',
-    price:       t.price ? `From $${t.price}` : '',
-    image:       t.image || '',
-    vehicles:    Array.isArray(t.vehicles) ? t.vehicles : [],
-    description: t.description || '',
+    id:             t.slug || t.id,
+    title:          t.title,
+    from:           t.from_location || t.from || '',
+    to:             t.to_location   || t.to   || '',
+    duration:       t.duration || '',
+    price:          t.price ? `From $${t.price}` : '',
+    childPrice:     t.child_price != null ? Number(t.child_price) : undefined,
+    image:          t.image || '',
+    vehicles:       Array.isArray(t.vehicles) ? t.vehicles : [],
+    vehicleOptions: Array.isArray(t.vehicle_options) && t.vehicle_options.length ? t.vehicle_options : undefined,
+    features:       Array.isArray(t.features) && t.features.length ? t.features : undefined,
+    pickupPoints:   Array.isArray(t.pickup_points) && t.pickup_points.length ? t.pickup_points : undefined,
+    description:    t.description || '',
   }));
 }
 

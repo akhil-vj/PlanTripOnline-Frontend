@@ -5,63 +5,135 @@ import {
   ActiveToggle, SkeletonRow, ErrorBanner, TableActions,
   SlidePanel, Field, inputStyle, SaveButton, FormMessage,
   CountrySelect, CountryFilterBar, DestinationSelect, ImageUpload, sanitize,
+  SectionHeading, RepeaterList, StringListInput, parseCSV,
 } from './ContentShared';
 
-/* ── CSV parser ───────────────────────────────────────────────────────────── */
-function parseCSV(text) {
-  const lines = text.trim().split('\n');
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-  return lines.slice(1).map(line => {
-    const vals = []; let cur = ''; let inQ = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') { inQ = !inQ; }
-      else if (ch === ',' && !inQ) { vals.push(cur); cur = ''; }
-      else { cur += ch; }
-    }
-    vals.push(cur);
-    return Object.fromEntries(headers.map((h, i) => [h, (vals[i] ?? '').trim()]));
-  });
-}
+const toList = val => Array.isArray(val) ? val : (typeof val === 'string' && val.trim() ? val.split('\n').map(s => s.trim()).filter(Boolean) : []);
+const cleanList = arr => (Array.isArray(arr) ? arr.map(s => String(s).trim()).filter(Boolean) : []);
 
 function PackageForm({ initial = {}, onSave, saving, msg }) {
   const [d, setD] = useState({
-    country_id: '', slug: '', title: '', subtitle: '', image: '', badge: '',
-    duration: '', price: '', includes: '', description: '', is_active: true, is_featured: false,
+    country_id: '', destination_id: '', slug: '', title: '', subtitle: '', image: '', badge: '',
+    duration: '', duration_days: '', duration_nights: '',
+    price: '', child_price: '',
+    description: '', terms: '',
+    is_active: true, is_featured: false,
     ...sanitize(initial),
-    includes: Array.isArray(initial.includes) ? initial.includes.join('\n') : (initial.includes || ''),
+    includes: toList(initial.includes),
+    highlights: toList(initial.highlights),
+    inclusions: toList(initial.inclusions),
+    exclusions: toList(initial.exclusions),
+    itinerary: Array.isArray(initial.itinerary) ? initial.itinerary : [],
   });
   const set = k => e => setD(p => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const submit = e => {
     e.preventDefault();
-    onSave({ ...d, price: parseFloat(d.price) || 0, includes: d.includes.split('\n').filter(Boolean) });
+    const childPrice = d.child_price !== '' ? parseFloat(d.child_price) : null;
+    onSave({
+      ...d,
+      price: parseFloat(d.price) || 0,
+      child_price: Number.isFinite(childPrice) ? childPrice : null,
+      duration_days: d.duration_days !== '' ? (parseInt(d.duration_days, 10) || null) : null,
+      duration_nights: d.duration_nights !== '' ? (parseInt(d.duration_nights, 10) || null) : null,
+      includes: cleanList(d.includes),
+      highlights: cleanList(d.highlights),
+      inclusions: cleanList(d.inclusions),
+      exclusions: cleanList(d.exclusions),
+      itinerary: (d.itinerary || []).filter(s => s.day?.trim() || s.title?.trim() || s.desc?.trim()),
+    });
   };
   return (
     <form onSubmit={submit}>
       <FormMessage msg={msg} />
-      <Field label="Country" required>
-        <CountrySelect value={d.country_id} onChange={v => setD(p => ({ ...p, country_id: v, destination_id: '' }))} />
-      </Field>
-      <Field label="Destination City" hint="Which destination does this package cover?">
-        <DestinationSelect countryId={d.country_id} value={d.destination_id} onChange={v => setD(p => ({ ...p, destination_id: v }))} />
-      </Field>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <Field label="Country" required>
+          <CountrySelect value={d.country_id} onChange={v => setD(p => ({ ...p, country_id: v, destination_id: '' }))} />
+        </Field>
+        <Field label="Destination City" hint="Which destination does this package cover?">
+          <DestinationSelect countryId={d.country_id} value={d.destination_id} onChange={v => setD(p => ({ ...p, destination_id: v }))} />
+        </Field>
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <Field label="Title" required><input style={inputStyle} value={d.title} onChange={set('title')} required placeholder="Best of Thailand 7 Days" /></Field>
-        <Field label="Slug"><input style={inputStyle} value={d.slug} onChange={set('slug')} placeholder="best-of-thailand-7d" /></Field>
+        <Field label="Slug" hint="Auto-generated if blank"><input style={inputStyle} value={d.slug} onChange={set('slug')} placeholder="best-of-thailand-7d" /></Field>
         <Field label="Badge"><input style={inputStyle} value={d.badge} onChange={set('badge')} placeholder="Most Popular" /></Field>
-        <Field label="Price (USD)" required><input style={inputStyle} type="number" step="0.01" value={d.price} onChange={set('price')} required placeholder="1299" /></Field>
-        <Field label="Duration"><input style={inputStyle} value={d.duration} onChange={set('duration')} placeholder="7D/6N" /></Field>
+        <Field label="Duration Label"><input style={inputStyle} value={d.duration} onChange={set('duration')} placeholder="7D/6N" /></Field>
+        <Field label="Days"><input style={inputStyle} type="number" min="1" value={d.duration_days} onChange={set('duration_days')} placeholder="7" /></Field>
+        <Field label="Nights"><input style={inputStyle} type="number" min="0" value={d.duration_nights} onChange={set('duration_nights')} placeholder="6" /></Field>
       </div>
-      <Field label="Subtitle"><input style={inputStyle} value={d.subtitle} onChange={set('subtitle')} placeholder="Bangkok • Chiang Mai • Phuket" /></Field>
+      <Field label="Subtitle / Route Summary"><input style={inputStyle} value={d.subtitle} onChange={set('subtitle')} placeholder="Bangkok • Chiang Mai • Phuket" /></Field>
+
+      <SectionHeading title="Pricing" />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <Field label="Adult Price (USD)" required><input style={inputStyle} type="number" step="0.01" min="0" value={d.price} onChange={set('price')} required placeholder="1299" /></Field>
+        <Field label="Child Price (USD)" hint="Default: 70% of adult price"><input style={inputStyle} type="number" step="0.01" min="0" value={d.child_price} onChange={set('child_price')} placeholder="909" /></Field>
+      </div>
+
+      <SectionHeading title="Media & Overview" />
       <Field label="Image">
         <ImageUpload value={d.image} onChange={url => setD(p => ({ ...p, image: url }))} />
       </Field>
       <Field label="Description"><textarea style={{ ...inputStyle, minHeight: 80, resize: 'vertical' }} value={d.description} onChange={set('description')} /></Field>
-      <Field label="Includes (one per line)" hint="e.g. 🏨 Hotels">
-        <textarea style={{ ...inputStyle, minHeight: 70, resize: 'vertical' }} value={d.includes} onChange={set('includes')} placeholder={"🏨 Hotels\n✈️ Flights\n🍽️ Meals"} />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <Field label="Quick Include Chips" hint="Shown on package cards & Overview">
+          <StringListInput
+            items={d.includes}
+            onChange={includes => setD(p => ({ ...p, includes }))}
+            placeholder="Hotels"
+            addLabel="+ Add Include Chip"
+          />
+        </Field>
+        <Field label="Highlights" hint="Key trip highlights">
+          <StringListInput
+            items={d.highlights}
+            onChange={highlights => setD(p => ({ ...p, highlights }))}
+            placeholder="Private island boat tour"
+            addLabel="+ Add Highlight"
+          />
+        </Field>
+      </div>
+
+      <SectionHeading title="Inclusions & Exclusions" />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <Field label="Inclusions" hint="Shown in Inclusions tab">
+          <StringListInput
+            items={d.inclusions}
+            onChange={inclusions => setD(p => ({ ...p, inclusions }))}
+            placeholder="Hotel accommodation as per package"
+            addLabel="+ Add Inclusion"
+          />
+        </Field>
+        <Field label="Exclusions" hint="Shown in Exclusions tab">
+          <StringListInput
+            items={d.exclusions}
+            onChange={exclusions => setD(p => ({ ...p, exclusions }))}
+            placeholder="International flights"
+            addLabel="+ Add Exclusion"
+          />
+        </Field>
+      </div>
+
+      <SectionHeading title="Day-by-Day Itinerary" />
+      <Field label="Itinerary Days" hint="Displayed in the Itinerary tab">
+        <RepeaterList
+          items={d.itinerary}
+          onChange={itinerary => setD(p => ({ ...p, itinerary }))}
+          addLabel="+ Add Day"
+          emptyItem={idx => ({ day: `Day ${idx + 1}`, title: '', desc: '' })}
+          fields={[
+            { key: 'day', placeholder: 'Day 1', width: '82px' },
+            { key: 'title', placeholder: 'Day Title (e.g. Arrival)', width: '180px' },
+            { key: 'desc', placeholder: 'Day activities & details…', multiline: true },
+          ]}
+        />
       </Field>
-      <div style={{ display: 'flex', gap: 20, marginBottom: 14 }}>
+
+      <SectionHeading title="Terms & Policies" />
+      <Field label="Terms & Cancellation Policy">
+        <textarea style={{ ...inputStyle, minHeight: 64, resize: 'vertical' }} value={d.terms} onChange={set('terms')} placeholder="Free cancellation up to 7 days before departure…" />
+      </Field>
+
+      <div style={{ display: 'flex', gap: 20, margin: '14px 0' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '.85rem', fontWeight: 600 }}><input type="checkbox" checked={d.is_active} onChange={set('is_active')} /> Active</label>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '.85rem', fontWeight: 600 }}><input type="checkbox" checked={d.is_featured} onChange={set('is_featured')} /> Featured</label>
       </div>
@@ -124,12 +196,19 @@ export default function TourPackagesManager() {
           const payload = {
             title: row.title || '', slug: row.slug || '',
             subtitle: row.subtitle || '', badge: row.badge || '',
-            price: parseFloat(row.price) || 0, duration: row.duration || '',
-            description: row.description || '', image: row.image || '',
+            price: parseFloat(row.price) || 0,
+            child_price: row.child_price ? (parseFloat(row.child_price) || null) : null,
+            duration: row.duration || '',
+            duration_days: row.duration_days ? (parseInt(row.duration_days, 10) || null) : null,
+            duration_nights: row.duration_nights ? (parseInt(row.duration_nights, 10) || null) : null,
+            description: row.description || '', terms: row.terms || '', image: row.image || '',
             country_id: row.country_id || '', destination_id: row.destination_id || '',
             is_active: row.is_active !== 'false' && row.is_active !== '0',
             is_featured: row.is_featured === 'true' || row.is_featured === '1',
             includes: row.includes ? row.includes.split('|').filter(Boolean) : [],
+            highlights: row.highlights ? row.highlights.split('|').filter(Boolean) : [],
+            inclusions: row.inclusions ? row.inclusions.split('|').filter(Boolean) : [],
+            exclusions: row.exclusions ? row.exclusions.split('|').filter(Boolean) : [],
           };
           if (!payload.slug && payload.title) payload.slug = payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
           await adminPost('/api/admin/tour-packages', payload);

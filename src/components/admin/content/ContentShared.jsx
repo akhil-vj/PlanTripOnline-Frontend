@@ -260,43 +260,49 @@ export function SlidePanel({ title, sub, onClose, children }) {
   }, [onClose]);
 
   return (
-    <>
+    <div
+      onClick={onClose}
+      style={{
+        position: 'fixed', inset: 0, background: 'rgba(15,23,42,.48)',
+        backdropFilter: 'blur(3px)', zIndex: 300,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        padding: '24px 16px',
+      }}
+    >
       <div
-        onClick={onClose}
+        onClick={e => e.stopPropagation()}
         style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)',
-          backdropFilter: 'blur(3px)', zIndex: 300,
+          width: 'min(920px, 95vw)', maxHeight: '90vh',
+          background: '#fff', borderRadius: 12,
+          border: '1px solid #e5e7eb',
+          display: 'flex', flexDirection: 'column', overflow: 'hidden',
+          boxShadow: '0 20px 50px rgba(15,23,42,.18)',
+          animation: 'cmsModalIn .16s ease-out',
         }}
-      />
-      <div style={{
-        position: 'fixed', top: 0, right: 0, bottom: 0, width: 520, maxWidth: '100vw',
-        background: '#fff', zIndex: 301, overflowY: 'auto',
-        boxShadow: '-8px 0 48px rgba(0,0,0,.18)',
-        animation: 'cmsSlideIn .22s cubic-bezier(.4,0,.2,1)',
-      }}>
+      >
         <style>{`
-          @keyframes cmsSlideIn { from { transform: translateX(60px); opacity: 0; } to { transform: none; opacity: 1; } }
+          @keyframes cmsModalIn { from { transform: translateY(8px) scale(.99); opacity: 0; } to { transform: none; opacity: 1; } }
           @keyframes admPulse   { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
         `}</style>
         {/* Header */}
         <div style={{
-          padding: '20px 24px', background: 'linear-gradient(135deg,#0f172a,#1e293b)',
+          padding: '16px 24px', background: '#fff',
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          borderBottom: '1px solid rgba(255,255,255,.08)', position: 'sticky', top: 0, zIndex: 1,
+          borderBottom: '1px solid #e5e7eb', flexShrink: 0,
         }}>
           <div>
-            {sub && <div style={{ fontSize: '.66rem', color: 'rgba(255,255,255,.38)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 2 }}>{sub}</div>}
-            <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#fff' }}>{title}</div>
+            {sub && <div style={{ fontSize: '.72rem', color: '#6b7280', fontWeight: 600, marginBottom: 2 }}>{sub}</div>}
+            <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#111827', letterSpacing: '-.01em' }}>{title}</div>
           </div>
-          <button onClick={onClose} style={{
-            background: 'rgba(255,255,255,.1)', border: 'none', borderRadius: 10,
-            width: 34, height: 34, cursor: 'pointer', color: '#fff', fontSize: '1.3rem',
+          <button type="button" onClick={onClose} aria-label="Close modal" style={{
+            background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 8,
+            width: 32, height: 32, cursor: 'pointer', color: '#6b7280', fontSize: '1.15rem',
             display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
           }}>×</button>
         </div>
-        <div style={{ padding: '24px' }}>{children}</div>
+        <div style={{ padding: '22px 24px', overflowY: 'auto', flex: 1, background: '#fff' }}>{children}</div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -305,38 +311,40 @@ export function Field({ label, required, children, hint }) {
   return (
     <div style={{ marginBottom: 14 }}>
       <label style={{
-        display: 'block', fontSize: '.71rem', fontWeight: 700, color: '#64748b',
-        textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 6,
+        display: 'block', fontSize: '.78rem', fontWeight: 600, color: '#374151',
+        marginBottom: 5,
       }}>
-        {label}{required && <span style={{ color: '#ef4444', marginLeft: 2 }}>*</span>}
+        {label}{required && <span style={{ color: '#dc2626', marginLeft: 3 }}>*</span>}
       </label>
       {children}
-      {hint && <div style={{ fontSize: '.7rem', color: '#94a3b8', marginTop: 3 }}>{hint}</div>}
+      {hint && <div style={{ fontSize: '.72rem', color: '#6b7280', marginTop: 4 }}>{hint}</div>}
     </div>
   );
 }
 
 /* ── Shared style objects ─────────────────────────────────────────────── */
 export const inputStyle = {
-  width: '100%', padding: '9px 12px', border: '1.5px solid #e2e8f0', borderRadius: 10,
-  fontSize: '.88rem', outline: 'none', fontFamily: 'inherit', color: '#0f172a', boxSizing: 'border-box',
+  width: '100%', padding: '8px 11px', border: '1px solid #d1d5db', borderRadius: 8,
+  fontSize: '.86rem', outline: 'none', fontFamily: 'inherit', color: '#111827',
+  background: '#fff', boxSizing: 'border-box', transition: 'border-color .15s',
 };
 
 export const selectStyle = { ...inputStyle };
 
 /* ── SaveButton ───────────────────────────────────────────────────────── */
-export function SaveButton({ saving, label = 'Save Changes', icon = '💾' }) {
+export function SaveButton({ saving, label = 'Save Changes' }) {
   return (
-    <button type="submit" disabled={saving} style={{
-      width: '100%', padding: '13px', marginTop: 8,
-      background: 'linear-gradient(135deg,#f97316,#fb923c)',
-      border: 'none', borderRadius: 12, color: '#fff', fontWeight: 800, fontSize: '.9rem',
-      cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
-      opacity: saving ? .7 : 1, boxShadow: '0 4px 14px rgba(249,115,22,.35)',
-      transition: 'opacity .15s',
-    }}>
-      {saving ? '⏳ Saving…' : `${icon} ${label}`}
-    </button>
+    <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 14, borderTop: '1px solid #e5e7eb', marginTop: 10 }}>
+      <button type="submit" disabled={saving} style={{
+        padding: '9px 22px',
+        background: '#111827',
+        border: '1px solid #111827', borderRadius: 8, color: '#fff', fontWeight: 600, fontSize: '.86rem',
+        cursor: saving ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
+        opacity: saving ? .65 : 1, transition: 'opacity .15s',
+      }}>
+        {saving ? 'Saving…' : label}
+      </button>
+    </div>
   );
 }
 
@@ -385,7 +393,6 @@ export function sanitize(obj) {
 /* ── ImageUpload ──────────────────────────────────────────────────────── */
 export function ImageUpload({ value, onChange }) {
   const safeVal = safeStr(value);
-  const [tab,       setTab]      = useState('url'); // default to URL — file upload needs backend /api/admin/upload
   const [uploading, setUploading] = useState(false);
   const [error,     setError]    = useState('');
   const fileRef = useRef(null);
@@ -400,11 +407,9 @@ export function ImageUpload({ value, onChange }) {
       onChange(result.url || result.path || '');
       setError('');
     } catch (err) {
-      // 404 means backend upload endpoint not configured — tell user clearly
       const msg = err.message || '';
       if (msg.includes('404') || msg.includes('Upload failed 404')) {
-        setError('Image upload endpoint not configured on server. Use "Paste URL" mode instead.');
-        setTab('url');
+        setError('Image upload endpoint (/api/admin/upload) is not configured on the server.');
       } else {
         setError(msg || 'Upload failed');
       }
@@ -414,76 +419,219 @@ export function ImageUpload({ value, onChange }) {
     }
   }
 
-  const tabBtn = (id, label) => (
-    <button
-      type="button"
-      onClick={() => { setTab(id); setError(''); }}
-      style={{
-        flex: 1, padding: '7px 0', border: 'none', borderRadius: 8,
-        fontWeight: 700, fontSize: '.75rem', cursor: 'pointer', fontFamily: 'inherit',
-        background: tab === id ? '#0f172a' : 'transparent',
-        color:      tab === id ? '#fff'    : '#64748b',
-        transition: 'background .15s, color .15s',
-      }}
-    >{label}</button>
-  );
-
   return (
     <div>
-      {/* Tab strip */}
-      <div style={{ display: 'flex', gap: 4, background: '#f1f5f9', borderRadius: 10, padding: 4, marginBottom: 10 }}>
-        {tabBtn('url',  '🔗 Paste URL')}
-        {tabBtn('file', '📁 Upload File')}
-      </div>
-
-      {tab === 'file' ? (
-        <div>
-          <label style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-            padding: '12px 14px', border: '1.5px dashed #e2e8f0', borderRadius: 10,
-            cursor: uploading ? 'not-allowed' : 'pointer',
-            background: uploading ? '#f8fafc' : '#fff',
-            color: '#64748b', fontSize: '.83rem', fontWeight: 600,
-          }}>
-            <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
-              disabled={uploading} onChange={handleFile} />
-            {uploading
-              ? <><span style={{ animation: 'admPulse 1s ease infinite' }}>⏳</span> Uploading…</>
-              : <>🖼️ Click to choose an image</>}
-          </label>
-        </div>
-      ) : (
-        <input
-          style={inputStyle}
-          value={safeVal}
-          onChange={e => { onChange(e.target.value); setError(''); }}
-          placeholder="https://example.com/image.jpg"
-        />
-      )}
+      <label style={{
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
+        padding: '16px', border: '1px dashed #d1d5db', borderRadius: 8,
+        cursor: uploading ? 'not-allowed' : 'pointer',
+        background: '#f9fafb', color: '#374151', fontSize: '.84rem', fontWeight: 600,
+      }}>
+        <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }}
+          disabled={uploading} onChange={handleFile} />
+        {uploading ? (
+          <span style={{ color: '#6b7280' }}>Uploading…</span>
+        ) : (
+          <>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>Click to upload image</span>
+            <span style={{ fontSize: '.72rem', fontWeight: 400, color: '#6b7280' }}>PNG, JPG, WEBP</span>
+          </>
+        )}
+      </label>
 
       {/* Error */}
       {error && (
-        <div style={{ marginTop: 6, fontSize: '.75rem', color: '#dc2626', fontWeight: 600,
-          background: '#fee2e2', borderRadius: 8, padding: '6px 10px' }}>
-          ⚠️ {error}
+        <div style={{ marginTop: 6, fontSize: '.76rem', color: '#b91c1c', fontWeight: 500,
+          background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 6, padding: '6px 10px' }}>
+          {error}
         </div>
       )}
 
       {/* Preview */}
       {safeVal && (
-        <div style={{ marginTop: 10, position: 'relative' }}>
+        <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 12, padding: 8, border: '1px solid #e5e7eb', borderRadius: 8, background: '#fff' }}>
           <img src={safeVal} alt="preview"
-            style={{ width: '100%', height: 130, objectFit: 'cover', borderRadius: 10, display: 'block' }}
+            style={{ width: 88, height: 56, objectFit: 'cover', borderRadius: 6, display: 'block', flexShrink: 0 }}
             onError={e => { e.target.style.display = 'none'; }} />
-          <button type="button" onClick={() => onChange('')} title="Remove image"
+          <div style={{ flex: 1, minWidth: 0, fontSize: '.76rem', color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {safeVal}
+          </div>
+          <button type="button" onClick={() => onChange('')}
             style={{
-              position: 'absolute', top: 6, right: 6,
-              background: 'rgba(15,23,42,.7)', color: '#fff', border: 'none',
-              borderRadius: 6, width: 26, height: 26, cursor: 'pointer',
-              fontSize: '.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>×</button>
+              background: '#fff', color: '#374151', border: '1px solid #d1d5db',
+              borderRadius: 6, padding: '5px 10px', cursor: 'pointer',
+              fontSize: '.75rem', fontWeight: 600, fontFamily: 'inherit', flexShrink: 0,
+            }}>Remove</button>
         </div>
       )}
     </div>
   );
+}
+
+/* ── SectionHeading — clean section divider inside modals ─────────────── */
+export function SectionHeading({ title }) {
+  return (
+    <div style={{
+      margin: '20px 0 12px', paddingBottom: 6,
+      borderBottom: '1px solid #e5e7eb',
+      fontSize: '.75rem', fontWeight: 700, color: '#6b7280',
+      textTransform: 'uppercase', letterSpacing: '.06em',
+    }}>
+      {title}
+    </div>
+  );
+}
+
+/* ── RepeaterList — structured row builder ────────────────────────────── */
+export function RepeaterList({ items = [], onChange, fields, addLabel = '+ Add Row', emptyItem }) {
+  const list = Array.isArray(items) ? items : [];
+
+  const updateRow = (idx, key, val) => {
+    const next = list.map((row, i) => (i === idx ? { ...row, [key]: val } : row));
+    onChange(next);
+  };
+
+  const removeRow = idx => {
+    onChange(list.filter((_, i) => i !== idx));
+  };
+
+  const addRow = () => {
+    const base = typeof emptyItem === 'function' ? emptyItem(list.length) : { ...emptyItem };
+    onChange([...list, base]);
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {list.map((row, idx) => (
+        <div key={row.id || idx} style={{
+          display: 'flex', gap: 8, alignItems: 'flex-start',
+          background: '#f9fafb', padding: 8, borderRadius: 8, border: '1px solid #e5e7eb',
+        }}>
+          <div style={{ flex: 1, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {fields.map(f => (
+              <div key={f.key} style={{
+                flex: f.width ? `0 0 ${f.width}` : '1 1 150px',
+                display: 'flex', alignItems: 'center', position: 'relative',
+              }}>
+                {f.prefix && (
+                  <span style={{
+                    position: 'absolute', left: 9, fontSize: '.76rem',
+                    fontWeight: 600, color: '#6b7280', pointerEvents: 'none',
+                  }}>{f.prefix}</span>
+                )}
+                {f.multiline ? (
+                  <textarea
+                    value={safeStr(row[f.key])}
+                    onChange={e => updateRow(idx, f.key, e.target.value)}
+                    placeholder={f.placeholder}
+                    style={{
+                      ...inputStyle, padding: '7px 10px', fontSize: '.83rem',
+                      minHeight: 38, resize: 'vertical',
+                    }}
+                  />
+                ) : (
+                  <input
+                    type={f.type || 'text'}
+                    step={f.type === 'number' ? '0.01' : undefined}
+                    value={safeStr(row[f.key])}
+                    onChange={e => updateRow(idx, f.key, e.target.value)}
+                    placeholder={f.placeholder}
+                    style={{
+                      ...inputStyle,
+                      padding: f.prefix ? '7px 10px 7px 26px' : '7px 10px',
+                      fontSize: '.83rem',
+                    }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={() => removeRow(idx)} title="Remove"
+            style={{
+              background: '#fff', color: '#6b7280', border: '1px solid #e5e7eb', borderRadius: 6,
+              width: 30, height: 32, cursor: 'pointer', fontWeight: 600, fontSize: '.9rem', flexShrink: 0,
+            }}>×</button>
+        </div>
+      ))}
+      <button type="button" onClick={addRow}
+        style={{
+          alignSelf: 'flex-start', padding: '6px 12px', background: '#f9fafb',
+          color: '#374151', border: '1px solid #d1d5db', borderRadius: 6,
+          fontSize: '.78rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+        }}>{addLabel}</button>
+    </div>
+  );
+}
+
+/* ── StringListInput — point-by-point string list with + Add button ──── */
+export function StringListInput({ items = [], onChange, placeholder = 'Enter item…', addLabel = '+ Add Item' }) {
+  const list = Array.isArray(items) ? items : [];
+
+  const updateItem = (idx, val) => {
+    onChange(list.map((item, i) => (i === idx ? val : item)));
+  };
+
+  const removeItem = idx => {
+    onChange(list.filter((_, i) => i !== idx));
+  };
+
+  const addItem = () => {
+    onChange([...list, '']);
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {list.map((val, idx) => (
+        <div key={idx} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <input
+            type="text"
+            value={safeStr(val)}
+            onChange={e => updateItem(idx, e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                addItem();
+              }
+            }}
+            placeholder={placeholder}
+            style={{ ...inputStyle, padding: '7px 10px', fontSize: '.84rem' }}
+          />
+          <button type="button" onClick={() => removeItem(idx)} title="Remove"
+            style={{
+              background: '#fff', color: '#6b7280', border: '1px solid #e5e7eb', borderRadius: 6,
+              width: 30, height: 32, cursor: 'pointer', fontWeight: 600, fontSize: '.9rem', flexShrink: 0,
+            }}>×</button>
+        </div>
+      ))}
+      <button type="button" onClick={addItem}
+        style={{
+          alignSelf: 'flex-start', padding: '6px 12px', background: '#f9fafb',
+          color: '#374151', border: '1px solid #d1d5db', borderRadius: 6,
+          fontSize: '.78rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+        }}>{addLabel}</button>
+    </div>
+  );
+}
+
+/* ── parseCSV — shared CSV parser for bulk imports ────────────────────── */
+export function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+  return lines.slice(1).map(line => {
+    const vals = []; let cur = ''; let inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') { inQ = !inQ; }
+      else if (ch === ',' && !inQ) { vals.push(cur); cur = ''; }
+      else { cur += ch; }
+    }
+    vals.push(cur);
+    return Object.fromEntries(headers.map((h, i) => [h, (vals[i] ?? '').trim()]));
+  });
 }

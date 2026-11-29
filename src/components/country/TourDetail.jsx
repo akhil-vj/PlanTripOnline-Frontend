@@ -40,11 +40,13 @@ const NATIONALITIES = ['India','USA','UK','Australia','Singapore','Malaysia','Th
 // ---------- enrich tour with extra detail data ----------
 function enrichTour(tour) {
   if (!tour) return null;
+  const adultPrice = tour.adultPrice || parseFloat(String(tour.price || '0').replace(/[^0-9.]/g, '')) || 0;
+  const rawChild = tour.childPrice ?? tour.child_price;
   return {
     ...tour,
-    inclusions: tour.inclusions || tour.features || ['✅ Professional guide','✅ All entrance fees','✅ Hotel pickup & drop','✅ Air-conditioned transport','✅ Bottled water'],
-    exclusions: tour.exclusions || ['❌ Personal expenses','❌ Meals unless stated','❌ Gratuities','❌ Travel insurance'],
-    itinerary: tour.itinerary || [
+    inclusions: tour.inclusions?.length ? tour.inclusions : (tour.features?.length ? tour.features : ['✅ Professional guide','✅ All entrance fees','✅ Hotel pickup & drop','✅ Air-conditioned transport','✅ Bottled water']),
+    exclusions: tour.exclusions?.length ? tour.exclusions : ['❌ Personal expenses','❌ Meals unless stated','❌ Gratuities','❌ Travel insurance'],
+    itinerary: tour.itinerary?.length ? tour.itinerary : [
       { time: 'Morning',   desc: `Pickup from your hotel and head to ${tour.location || 'the destination'}.` },
       { time: 'Midday',    desc: 'Guided tour of main attractions with a local expert.' },
       { time: 'Afternoon', desc: 'Free time for exploration, photos, and shopping.' },
@@ -55,13 +57,13 @@ function enrichTour(tour) {
       { name: 'David K.', country: '🇦🇺 Australia', rating: 5, comment: 'Best tour we did on this trip. Seamless organisation and great value for money.', date: 'Sep 2026' },
       { name: 'Priya R.', country: '🇸🇬 Singapore', rating: 4, comment: 'Very enjoyable, just a bit rushed at the last stop. Would still recommend.', date: 'Sep 2026' },
     ],
-    addons: tour.addons || [
+    addons: tour.addons?.length ? tour.addons : [
       { id: 'a1', label: 'Photographer', price: 30 },
       { id: 'a2', label: 'Snorkeling gear', price: 15 },
       { id: 'a3', label: 'Lunch upgrade', price: 20 },
     ],
-    adultPrice: tour.adultPrice || parseFloat((tour.price || '$0').replace(/[^0-9.]/g,'')),
-    childPrice:  tour.childPrice  || Math.round(parseFloat((tour.price || '$0').replace(/[^0-9.]/g,'')) * 0.6),
+    adultPrice,
+    childPrice: rawChild != null ? Number(rawChild) : Math.round(adultPrice * 0.6),
   };
 }
 

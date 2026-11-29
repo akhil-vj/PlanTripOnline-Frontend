@@ -5,67 +5,138 @@ import {
   ActiveToggle, SkeletonRow, ErrorBanner, TableActions,
   SlidePanel, Field, inputStyle, SaveButton, FormMessage,
   CountrySelect, CountryFilterBar, DestinationSelect, ImageUpload, sanitize,
+  SectionHeading, RepeaterList, StringListInput, parseCSV,
 } from './ContentShared';
 
-/* ── CSV Bulk Import helper ───────────────────────────────────────────────── */
-function parseCSV(text) {
-  const lines = text.trim().split('\n');
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-  return lines.slice(1).map(line => {
-    // handle quoted fields
-    const vals = []; let cur = ''; let inQ = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') { inQ = !inQ; }
-      else if (ch === ',' && !inQ) { vals.push(cur); cur = ''; }
-      else { cur += ch; }
-    }
-    vals.push(cur);
-    return Object.fromEntries(headers.map((h, i) => [h, (vals[i] ?? '').trim()]));
-  });
-}
+const toList = val => Array.isArray(val) ? val : (typeof val === 'string' && val.trim() ? val.split('\n').map(s => s.trim()).filter(Boolean) : []);
+const cleanList = arr => (Array.isArray(arr) ? arr.map(s => String(s).trim()).filter(Boolean) : []);
 
 function TourForm({ initial = {}, onSave, saving, msg }) {
   const [d, setD] = useState({
     country_id: '', destination_id: '', slug: '', title: '', location: '', image: '',
-    badge: '', duration: '', description: '', price: '',
-    features: '', is_active: true, is_featured: false,
+    badge: '', duration: '', description: '', price: '', child_price: '',
+    rating: '',
+    is_active: true, is_featured: false,
     ...sanitize(initial),
-    features: Array.isArray(initial.features) ? initial.features.join('\n') : (initial.features || ''),
+    features: toList(initial.features),
+    inclusions: toList(initial.inclusions),
+    exclusions: toList(initial.exclusions),
+    itinerary: Array.isArray(initial.itinerary) ? initial.itinerary : [],
+    addons: Array.isArray(initial.addons) ? initial.addons : [],
+    reviews_count: initial.reviews_count ?? initial.reviews ?? '',
   });
   const set = k => e => setD(p => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
   const submit = e => {
     e.preventDefault();
-    onSave({ ...d, price: parseFloat(d.price) || 0, features: d.features.split('\n').filter(Boolean) });
+    const adultPrice = parseFloat(d.price) || 0;
+    const childPrice = d.child_price !== '' ? parseFloat(d.child_price) : null;
+    onSave({
+      ...d,
+      price: adultPrice,
+      child_price: Number.isFinite(childPrice) ? childPrice : null,
+      rating: d.rating !== '' ? (parseFloat(d.rating) || 0) : null,
+      reviews_count: d.reviews_count !== '' ? (parseInt(d.reviews_count, 10) || 0) : null,
+      features: cleanList(d.features),
+      inclusions: cleanList(d.inclusions),
+      exclusions: cleanList(d.exclusions),
+      itinerary: (d.itinerary || []).filter(s => s.time?.trim() || s.desc?.trim()),
+      addons: (d.addons || [])
+        .filter(a => a.label?.trim())
+        .map((a, idx) => ({ id: a.id || `addon-${idx + 1}`, label: a.label.trim(), price: parseFloat(a.price) || 0 })),
+    });
   };
   return (
     <form onSubmit={submit}>
       <FormMessage msg={msg} />
-      <Field label="Country" required>
-        <CountrySelect value={d.country_id} onChange={v => setD(p => ({ ...p, country_id: v, destination_id: '' }))} />
-      </Field>
-      <Field label="Destination City" hint="Which city/area does this tour belong to?">
-        <DestinationSelect countryId={d.country_id} value={d.destination_id} onChange={v => setD(p => ({ ...p, destination_id: v }))} />
-      </Field>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <Field label="Country" required>
+          <CountrySelect value={d.country_id} onChange={v => setD(p => ({ ...p, country_id: v, destination_id: '' }))} />
+        </Field>
+        <Field label="Destination City" hint="Which city or area does this tour belong to?">
+          <DestinationSelect countryId={d.country_id} value={d.destination_id} onChange={v => setD(p => ({ ...p, destination_id: v }))} />
+        </Field>
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <Field label="Title" required><input style={inputStyle} value={d.title} onChange={set('title')} required placeholder="Grand Palace Tour" /></Field>
         <Field label="Slug" hint="Auto-generated if blank"><input style={inputStyle} value={d.slug} onChange={set('slug')} placeholder="grand-palace-tour" /></Field>
         <Field label="Location"><input style={inputStyle} value={d.location} onChange={set('location')} placeholder="Bangkok" /></Field>
-        <Field label="Price (USD)" required><input style={inputStyle} type="number" step="0.01" value={d.price} onChange={set('price')} placeholder="45" required /></Field>
         <Field label="Duration"><input style={inputStyle} value={d.duration} onChange={set('duration')} placeholder="4 hours" /></Field>
         <Field label="Badge"><input style={inputStyle} value={d.badge} onChange={set('badge')} placeholder="Bestseller" /></Field>
       </div>
+
+      <SectionHeading title="Pricing & Social Proof" />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+        <Field label="Adult Price (USD)" required><input style={inputStyle} type="number" step="0.01" min="0" value={d.price} onChange={set('price')} placeholder="45" required /></Field>
+        <Field label="Child Price (USD)" hint="Default: 60% of adult"><input style={inputStyle} type="number" step="0.01" min="0" value={d.child_price} onChange={set('child_price')} placeholder="27" /></Field>
+        <Field label="Rating (0–5)"><input style={inputStyle} type="number" step="0.1" min="0" max="5" value={d.rating} onChange={set('rating')} placeholder="4.9" /></Field>
+        <Field label="Reviews Count"><input style={inputStyle} type="number" min="0" value={d.reviews_count} onChange={set('reviews_count')} placeholder="324" /></Field>
+      </div>
+
+      <SectionHeading title="Media & Overview" />
       <Field label="Image">
         <ImageUpload value={d.image} onChange={url => setD(p => ({ ...p, image: url }))} />
       </Field>
       <Field label="Description">
         <textarea style={{ ...inputStyle, minHeight: 80, resize: 'vertical' }} value={d.description} onChange={set('description')} />
       </Field>
-      <Field label="Features (one per line)" hint="e.g. 🎫 Skip the Line">
-        <textarea style={{ ...inputStyle, minHeight: 70, resize: 'vertical' }} value={d.features} onChange={set('features')} placeholder={"🎫 Skip the Line\n👥 Small Group\n🗣️ English Guide"} />
+      <Field label="Highlights / Features" hint="Shown in Overview tab">
+        <StringListInput
+          items={d.features}
+          onChange={features => setD(p => ({ ...p, features }))}
+          placeholder="Skip the Line"
+          addLabel="+ Add Feature"
+        />
       </Field>
-      <div style={{ display: 'flex', gap: 20, marginBottom: 14 }}>
+
+      <SectionHeading title="Inclusions & Exclusions" />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+        <Field label="Inclusions" hint="Shown in Inclusions tab">
+          <StringListInput
+            items={d.inclusions}
+            onChange={inclusions => setD(p => ({ ...p, inclusions }))}
+            placeholder="Professional guide"
+            addLabel="+ Add Inclusion"
+          />
+        </Field>
+        <Field label="Exclusions" hint="Shown in Exclusions tab">
+          <StringListInput
+            items={d.exclusions}
+            onChange={exclusions => setD(p => ({ ...p, exclusions }))}
+            placeholder="Personal expenses"
+            addLabel="+ Add Exclusion"
+          />
+        </Field>
+      </div>
+
+      <SectionHeading title="Itinerary" />
+      <Field label="Tour Schedule Steps" hint="Displayed in the Itinerary tab">
+        <RepeaterList
+          items={d.itinerary}
+          onChange={itinerary => setD(p => ({ ...p, itinerary }))}
+          addLabel="+ Add Itinerary Step"
+          emptyItem={{ time: '', desc: '' }}
+          fields={[
+            { key: 'time', placeholder: 'Morning / 08:30 AM', width: '150px' },
+            { key: 'desc', placeholder: 'Activity description…', multiline: true },
+          ]}
+        />
+      </Field>
+
+      <SectionHeading title="Add-on Options" />
+      <Field label="Optional Paid Extras (per person)" hint="Users can select these when booking">
+        <RepeaterList
+          items={d.addons}
+          onChange={addons => setD(p => ({ ...p, addons }))}
+          addLabel="+ Add Optional Extra"
+          emptyItem={idx => ({ id: `addon-${Date.now()}-${idx}`, label: '', price: '' })}
+          fields={[
+            { key: 'label', placeholder: 'Photographer / Lunch upgrade' },
+            { key: 'price', type: 'number', placeholder: '30', width: '110px', prefix: '+$' },
+          ]}
+        />
+      </Field>
+
+      <div style={{ display: 'flex', gap: 20, margin: '14px 0' }}>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '.85rem', fontWeight: 600 }}><input type="checkbox" checked={d.is_active} onChange={set('is_active')} /> Active</label>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '.85rem', fontWeight: 600 }}><input type="checkbox" checked={d.is_featured} onChange={set('is_featured')} /> Featured</label>
       </div>
@@ -132,6 +203,9 @@ export default function DayToursManager() {
             slug: row.slug || row.Slug || '',
             location: row.location || row.Location || '',
             price: parseFloat(row.price || row.Price) || 0,
+            child_price: row.child_price ? (parseFloat(row.child_price) || null) : null,
+            rating: row.rating ? (parseFloat(row.rating) || null) : null,
+            reviews_count: row.reviews_count ? (parseInt(row.reviews_count, 10) || 0) : null,
             duration: row.duration || row.Duration || '',
             badge: row.badge || row.Badge || '',
             description: row.description || row.Description || '',
@@ -141,6 +215,8 @@ export default function DayToursManager() {
             is_active: row.is_active !== 'false' && row.is_active !== '0',
             is_featured: row.is_featured === 'true' || row.is_featured === '1',
             features: row.features ? row.features.split('|').filter(Boolean) : [],
+            inclusions: row.inclusions ? row.inclusions.split('|').filter(Boolean) : [],
+            exclusions: row.exclusions ? row.exclusions.split('|').filter(Boolean) : [],
           };
           if (!payload.slug && payload.title) payload.slug = payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
           await adminPost('/api/admin/day-tours', payload);

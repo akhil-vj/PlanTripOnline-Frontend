@@ -41,11 +41,13 @@ const HOTEL_OPTIONS = ['3 Star','4 Star','5 Star','Boutique','Budget Friendly'];
 
 function enrichPkg(pkg) {
   if (!pkg) return null;
+  const basePrice = pkg.basePrice || parseFloat(String(pkg.price || '0').replace(/[^0-9.]/g, '')) || 0;
+  const rawChild = pkg.childPrice ?? pkg.child_price;
   return {
     ...pkg,
-    inclusions: pkg.inclusions || ['✅ Hotel accommodation as per package','✅ Daily breakfast','✅ All transfers mentioned','✅ English speaking guide','✅ All entrance fees','✅ Airport pickup & drop'],
-    exclusions: pkg.exclusions || ['❌ International flights','❌ Travel insurance','❌ Personal expenses','❌ Optional activities','❌ Meals unless stated'],
-    itinerary:  pkg.itinerary  || [
+    inclusions: pkg.inclusions?.length ? pkg.inclusions : ['✅ Hotel accommodation as per package','✅ Daily breakfast','✅ All transfers mentioned','✅ English speaking guide','✅ All entrance fees','✅ Airport pickup & drop'],
+    exclusions: pkg.exclusions?.length ? pkg.exclusions : ['❌ International flights','❌ Travel insurance','❌ Personal expenses','❌ Optional activities','❌ Meals unless stated'],
+    itinerary:  pkg.itinerary?.length ? pkg.itinerary : [
       { day: 'Day 1', title: 'Arrival & Welcome', desc: 'Arrive at the airport, transfer to your hotel. Rest and welcome dinner.' },
       { day: 'Day 2', title: 'City Highlights', desc: 'Full-day guided sightseeing of key attractions including temples, markets, and iconic landmarks.' },
       { day: 'Day 3', title: 'Leisure & Explore', desc: 'Free morning for leisure. Optional activities available. Afternoon optional tour.' },
@@ -56,7 +58,8 @@ function enrichPkg(pkg) {
       { name: 'Michael T.', country: '🇦🇺 Australia', rating: 5, comment: 'Great value for money. The itinerary was packed but not rushed. Loved it!', date: 'Sep 2026' },
       { name: 'Mei L.',    country: '🇸🇬 Singapore', rating: 4, comment: 'Very smooth experience. Would have liked one more free day, but overall brilliant.', date: 'Sep 2026' },
     ],
-    basePrice: pkg.basePrice || parseFloat((pkg.price || '$0').replace(/[^0-9.]/g, '')),
+    basePrice,
+    childPrice: rawChild != null ? Number(rawChild) : Math.round(basePrice * 0.7),
   };
 }
 
@@ -105,7 +108,7 @@ export default function PackageDetail() {
   const [submitted,   setSubmitted]   = useState(false);
 
   const adultTotal = pkg ? pkg.basePrice * adults : 0;
-  const childTotal = pkg ? (pkg.basePrice * 0.7) * kids.length : 0;
+  const childTotal = pkg ? pkg.childPrice * kids.length : 0;
   const total      = adultTotal + childTotal;
 
   function validate() {
@@ -324,7 +327,16 @@ export default function PackageDetail() {
           {activeTab === 'overview' && (
             <div className="pd-panel">
               <h2>{data.name} Packages – {pkg.title}</h2>
-              <p>{pkg.subtitle}</p>
+              {pkg.subtitle && <p style={{ fontWeight: 600, color: '#334155', marginBottom: pkg.description ? 12 : 0 }}>{pkg.subtitle}</p>}
+              {pkg.description && <p>{pkg.description}</p>}
+              {pkg.highlights?.length > 0 && (
+                <>
+                  <div style={{ marginTop:24, fontWeight:700, color:'#1e293b', marginBottom:12 }}>Highlights</div>
+                  <div className="pd-inc-grid">
+                    {pkg.highlights.map((h, i) => <div key={i} className="pd-inc-item">✨ {h}</div>)}
+                  </div>
+                </>
+              )}
               {pkg.includes?.length > 0 && (
                 <>
                   <div style={{ marginTop:24, fontWeight:700, color:'#1e293b', marginBottom:12 }}>What's Included</div>
@@ -332,6 +344,12 @@ export default function PackageDetail() {
                     {pkg.includes.map((inc, i) => <span key={i} className="pd-include-chip">{inc}</span>)}
                   </div>
                 </>
+              )}
+              {pkg.terms && (
+                <div style={{ marginTop:24, padding:'14px 18px', background:'#f8fafc', borderRadius:12, fontSize:'.85rem', color:'#64748b' }}>
+                  <strong style={{ color:'#1e293b', display:'block', marginBottom:4 }}>Terms &amp; Policy</strong>
+                  {pkg.terms}
+                </div>
               )}
             </div>
           )}
@@ -396,7 +414,7 @@ export default function PackageDetail() {
           <div className="pd-rate-card">
             <div className="pd-rate-label">Rate from</div>
             <div className="pd-rate-price">{pkg.price} <small>/adult</small></div>
-            <div className="pd-rate-child">Child (u12): <span>${Math.round(pkg.basePrice * 0.7)}</span> /child</div>
+            <div className="pd-rate-child">Child (u12): <span>${pkg.childPrice}</span> /child</div>
             <div className="pd-rate-features">
               {(pkg.includes || []).slice(0, 4).map((inc, i) => (
                 <div key={i} className="pd-rate-feature"><span>✓</span> {inc}</div>
@@ -434,7 +452,7 @@ export default function PackageDetail() {
               </div>
               <div className="pd-booking-header-price">
                 <div className="pb-price-big">{pkg.price} <small>/adult</small></div>
-                <div className="pb-child-price">Child: ${Math.round(pkg.basePrice * 0.7)}</div>
+                <div className="pb-child-price">Child: ${pkg.childPrice}</div>
               </div>
             </div>
 
