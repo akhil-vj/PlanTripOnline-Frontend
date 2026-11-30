@@ -4,7 +4,7 @@
 > **Repository:** `e:\Eurasia Holidays\plantrip\PlanTripOnline-Frontend`  
 > **Runtime Target:** React 19.2.8 | Vite 8.3.0 | React Router DOM 7.18.4  
 > **Backend Integration:** Laravel REST API (`https://backend.plantriponline.com`)  
-> **Document Last Updated:** November 2026 (Updated post-commits `8ad9ef1`, `45f4c94`, `14cfe95`, `c80cfdb`, `fc09183`)  
+> **Document Last Updated:** November 2026 (Updated post-commits `8ad9ef1`, `45f4c94`, `14cfe95`, `c80cfdb`, `fc09183`, `bf6cc9c`)  
 > **Verification Level:** 100% verified against live source code implementation  
 
 ---
@@ -344,6 +344,10 @@ Additionally, [`CountryLayout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanT
   - **Catalog Management (Tours, Packages, Hotels, Transfers, Destinations, Countries):**
     - Two-level destination hierarchy (Country $\rightarrow$ Sub-destinations).
     - Destination tagging across all catalog items.
+    - **Rich structured fields per catalog type:**
+      - **Day Tours:** `child_price`, `inclusions[]`, `exclusions[]`, `itinerary[{time,desc}]`, `addons[{id,label,price}]`, editable `rating`/`reviews_count`.
+      - **Tour Packages:** `child_price`, `highlights[]`, `inclusions[]`, `exclusions[]`, `itinerary[{day,title,desc}]`, `terms`, `duration_days`/`duration_nights`.
+      - **Transfers:** `child_price`, `vehicle_options[{name,capacity,extra_price}]` (structured, replaces comma-string), `features[]`, `pickup_points[]`, `is_featured`.
     - **CSV Bulk Import:** Client-side CSV parsing enabling bulk creation of day tours, packages, hotels, and transfers in seconds.
     - Image Upload component supporting both URL paste and file upload to `/api/admin/upload` with automatic fallback advice if the server endpoint is unconfigured.
   - **Customer Reviews Moderation:** Star ratings, customer feedback review, one-click Approve/Reject, and deletion via `GET/PUT/DELETE /api/admin/reviews`.
@@ -402,11 +406,11 @@ Communication with the backend (`https://backend.plantriponline.com`) is handled
 | `PUT /api/admin/destinations/:id` | [`DestinationsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DestinationsManager.jsx) | Bearer Token | `{ ...destFields }` | Updates destination record. |
 | `DELETE /api/admin/destinations/:id` | [`DestinationsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DestinationsManager.jsx) | Bearer Token | None | Deletes destination record. |
 | `GET /api/admin/day-tours` | [`DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | Bearer Token | Query: `per_page` | Lists day tours for admin management. |
-| `POST /api/admin/day-tours` | [`DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | Bearer Token | `{ title, slug, location, price, duration, badge, description, image, country_id, destination_id, is_active, is_featured, features }` | Creates day tour (single or via CSV import). |
+| `POST /api/admin/day-tours` | [`DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | Bearer Token | `{ title, slug, location, price, child_price, duration, badge, description, image, country_id, destination_id, is_active, is_featured, features[], inclusions[], exclusions[], itinerary[{time,desc}], addons[{id,label,price}], rating, reviews_count }` | Creates day tour (single or via CSV import). |
 | `PUT /api/admin/day-tours/:id` | [`DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | Bearer Token | `{ ...tourFields }` | Updates day tour record. |
 | `DELETE /api/admin/day-tours/:id` | [`DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | Bearer Token | None | Deletes day tour record. |
 | `GET /api/admin/tour-packages` | [`TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | Bearer Token | Query: `per_page` | Lists tour packages. |
-| `POST /api/admin/tour-packages` | [`TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | Bearer Token | `{ title, subtitle, slug, badge, price, duration, image, description, includes, country_id, destination_id, is_active, is_featured }` | Creates package (single or via CSV import). |
+| `POST /api/admin/tour-packages` | [`TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | Bearer Token | `{ title, subtitle, slug, badge, price, child_price, duration, duration_days, duration_nights, image, description, terms, includes[], highlights[], inclusions[], exclusions[], itinerary[{day,title,desc}], country_id, destination_id, is_active, is_featured }` | Creates package (single or via CSV import). |
 | `PUT /api/admin/tour-packages/:id` | [`TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | Bearer Token | `{ ...pkgFields }` | Updates package record. |
 | `DELETE /api/admin/tour-packages/:id` | [`TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | Bearer Token | None | Deletes package record. |
 | `GET /api/admin/hotels` | [`HotelsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HotelsManager.jsx) | Bearer Token | Query: `per_page` | Lists hotels for CMS. |
@@ -414,7 +418,7 @@ Communication with the backend (`https://backend.plantriponline.com`) is handled
 | `PUT /api/admin/hotels/:id` | [`HotelsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HotelsManager.jsx) | Bearer Token | `{ ...hotelFields }` | Updates hotel record. |
 | `DELETE /api/admin/hotels/:id` | [`HotelsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HotelsManager.jsx) | Bearer Token | None | Deletes hotel record. |
 | `GET /api/admin/transfers` | [`TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | Bearer Token | Query: `per_page` | Lists ground transfers. |
-| `POST /api/admin/transfers` | [`TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | Bearer Token | `{ title, slug, from_location, to_location, duration, price, vehicles, image, description, country_id, destination_id, is_active }` | Creates transfer route (single or via CSV import). |
+| `POST /api/admin/transfers` | [`TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | Bearer Token | `{ title, slug, from_location, to_location, duration, price, child_price, vehicles[], vehicle_options[{name,capacity,extra_price}], features[], pickup_points[], image, description, country_id, destination_id, is_active, is_featured }` | Creates transfer route (single or via CSV import). |
 | `PUT /api/admin/transfers/:id` | [`TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | Bearer Token | `{ ...transferFields }` | Updates transfer route. |
 | `DELETE /api/admin/transfers/:id` | [`TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | Bearer Token | None | Deletes transfer route. |
 | `GET /api/admin/reviews` | [`ReviewsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ReviewsManager.jsx) | Bearer Token | Query: `status`, `search` | Lists customer reviews. |
@@ -441,7 +445,10 @@ Communication with the backend (`https://backend.plantriponline.com`) is handled
 | `CountrySelect` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Cached country dropdown select populated once per browser session via `useCountries()`. |
 | `DestinationSelect` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Dependent destination dropdown filtered dynamically by selected `countryId`. |
 | `CountryFilterBar` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Search text input + country filter select pill bar + reload button for catalog tables. |
-| `SlidePanel` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Accessible slide-out editing drawer with backdrop blur and `Escape` key close listener. |
+| `SlidePanel` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Accessible centred **modal dialog** (redesigned from slide-out drawer) with backdrop blur and `Escape` key close listener. Click outside to dismiss. |
+| `SectionHeading` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Visual section separator heading used to group related form fields inside CMS edit panels. |
+| `RepeaterList` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Generic editable list of structured row objects (e.g. itinerary steps, addons, vehicle options) with configurable column fields, add/remove, prefix icons, and multiline support. |
+| `StringListInput` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Simple editable list of plain string items with inline remove (×) and `+ Add` button. Replaces textarea-with-newlines for features, inclusions, exclusions, and pickup points. |
 | `ImageUpload` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Dual-tab image manager: "Paste URL" vs "Upload File" (via `/api/admin/upload`), with preview thumbnail and clear button. |
 | `ActiveToggle` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Interactive pill button toggling item active/inactive status. |
 | `SaveButton` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Submit button with disabled loading state (`⏳ Saving…`) and gradient highlight. |
@@ -530,9 +537,10 @@ $$\text{Taxes} = \text{round}\Big((\text{Subtotal} - \text{Discount}) \times 0.0
 $$\text{Total} = \max(0, \, \text{Subtotal} - \text{Discount} + \text{Taxes})$$
 
 #### In [`TransferDetail.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/country/TransferDetail.jsx):
-$$\text{Vehicle Extra} = \begin{cases} \$0 & \text{Sedan} \\ \$15 & \text{SUV} \\ \$25 & \text{Van} \\ \$40 & \text{Minibus} \end{cases}$$
-$$\text{Price Per Person} = \text{Base Rate} + \text{Vehicle Extra}$$
-$$\text{Subtotal} = (\text{Price Per Person} \times \text{Adults}) + (\text{Price Per Person} \times 0.5 \times \text{Children})$$
+$$\text{Vehicle Extra} = \text{vehicle\_options[selected].extra\_price} \quad (\text{from DB, formerly hardcoded per tier})$$
+$$\text{Price Per Person (Adult)} = \text{Base Price} + \text{Vehicle Extra}$$
+$$\text{Price Per Person (Child)} = \text{child\_price} \quad (\text{or } 50\% \text{ of Adult if not set})$$
+$$\text{Subtotal} = (\text{Adults} \times \text{Adult Price}) + (\text{Children} \times \text{Child Price})$$
 $$\text{Discount} = 10\% \text{ of Subtotal} \quad (\text{if promo code applied})$$
 
 ---
@@ -570,6 +578,19 @@ Thorough code difference review confirms that between commits `159932f` and `fc0
 - Built `src/services/homepageService.js` to manage homepage curation state across seed data and live API records.
 - Created `HomePageManager.jsx` (1,077 lines) allowing admins to visually toggle and reorder Hero country pills, 3D Carousel destination cards, and Trending Day Tours grid cards.
 - Integrated `useHomepageConfig` hook into `Hero.jsx`, `DestinationCarousel.jsx`, and `ToursGrid.jsx` to dynamically render curated selections.
+
+### 6. Commit `bf6cc9c` — *admin updates* (Nov 29 2026)
+- **`ContentShared.jsx` UI Library Upgrade:**
+  - Redesigned `SlidePanel` from a right-side drawer into a centred **modal dialog** (better UX on wide screens).
+  - New `SectionHeading` component for grouping form sections with a visual divider.
+  - New `RepeaterList` component — generic editable rows of structured objects (itinerary steps, addons, vehicle options) with configurable column fields.
+  - New `StringListInput` component — simple string list with inline `+Add` button; replaces all textarea-with-newlines patterns for features/inclusions/exclusions/pickup points.
+  - `parseCSV` utility moved here from individual manager files (DRY).
+- **`DayToursManager.jsx`** — added form fields for `child_price`, `inclusions`, `exclusions`, `itinerary [{time, desc}]`, `addons [{id, label, price}]`, and editable `rating`/`reviews_count`. CSV import extended with these columns.
+- **`TourPackagesManager.jsx`** — added `child_price`, `highlights`, `inclusions`, `exclusions`, `itinerary [{day, title, desc}]`, `terms`, `duration_days`/`duration_nights`, and `destination_id`. CSV import extended.
+- **`TransfersManager.jsx`** — `vehicles` field replaced with structured `vehicle_options [{name, capacity, extra_price}]` repeater. Added `child_price`, `features`, `pickup_points`, and `is_featured`. CSV import extended.
+- **`useCountryData.js`** — normalisers updated to map all new backend fields (`child_price`, `inclusions`, `exclusions`, `addons`, `vehicle_options`, `features`, `pickup_points`) to camelCase frontend shape.
+- **`TransferDetail.jsx`**, **`PackageDetail.jsx`**, **`TourDetail.jsx`** — updated to consume and render new fields: Inclusions/Exclusions tabs, Itinerary tab, addons selector, vehicle options with surcharge, pick-up points, and child pricing.
 
 ---
 
@@ -709,13 +730,13 @@ npm run preview
 | [`src/components/admin/PromoCodesList.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/PromoCodesList.jsx) | `PromoCodesList` | Promo code CRUD manager (% or fixed discounts, minimum spend, expiry, usage limits). |
 | [`src/components/admin/UsersList.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/UsersList.jsx) | `UsersList` | Registered users console with initials avatar, role toggle, search, edit & delete. |
 | [`src/components/admin/AdminProfileSettings.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/AdminProfileSettings.jsx) | `AdminProfileSettings` | Profile management for updating admin display name and changing account password. |
-| [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Shared CMS Widgets | `useCountries`, `DestinationSelect`, `CountryFilterBar`, `SlidePanel`, `ImageUpload`, `SaveButton`. |
+| [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Shared CMS Widgets | `useCountries`, `DestinationSelect`, `CountryFilterBar`, `SlidePanel` (modal), `SectionHeading`, `RepeaterList`, `StringListInput`, `parseCSV`, `ImageUpload`, `SaveButton`. |
 | [`src/components/admin/content/CountriesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/CountriesManager.jsx) | `CountriesManager` | Country CRUD manager with currency, flags, descriptions, and cache invalidation. |
 | [`src/components/admin/content/DestinationsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DestinationsManager.jsx) | `DestinationsManager` | Two-level destination hierarchy manager (Country cards $\rightarrow$ sub-destination items). |
-| [`src/components/admin/content/DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | `DayToursManager` | Day tours CRUD with country select, destination city tagging, and CSV bulk import. |
-| [`src/components/admin/content/TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | `TourPackagesManager` | Multi-day package itineraries CRUD with destination tagging and CSV bulk import. |
+| [`src/components/admin/content/DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | `DayToursManager` | Day tours CRUD with child pricing, inclusions/exclusions, itinerary steps, paid add-ons, ratings, destination tagging, and CSV bulk import. |
+| [`src/components/admin/content/TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | `TourPackagesManager` | Multi-day package itineraries CRUD with child pricing, highlights, inclusions/exclusions, day-by-day itinerary, terms, destination tagging, and CSV bulk import. |
 | [`src/components/admin/content/HotelsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HotelsManager.jsx) | `HotelsManager` | Hotels CRUD with star rating, categories, destination tagging, and CSV bulk import. |
-| [`src/components/admin/content/TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | `TransfersManager` | Private transfers CRUD with vehicle fleet, route duration, and CSV bulk import. |
+| [`src/components/admin/content/TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | `TransfersManager` | Private transfers CRUD with child pricing, structured `vehicle_options` (capacity & surcharge), route features, custom pick-up points, `is_featured`, and CSV bulk import. |
 | [`src/components/admin/content/ReviewsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ReviewsManager.jsx) | `ReviewsManager` | Customer reviews moderation console (One-click Approve, Reject, Delete). |
 | [`src/components/admin/content/HomePageManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HomePageManager.jsx) | `HomePageManager` | Visual curation console to select, toggle, and reorder homepage Hero, Carousel, and Tour cards. |
 | [`src/components/country/CountryLayout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/country/CountryLayout.jsx) | `CountryLayout` | Dynamic country context loader with `APP_ROUTES` safety set, spinner, and fallback error banner. |
