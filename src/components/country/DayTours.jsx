@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { useOutletContext, Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useCurrency } from '../../context/CurrencyContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 const BADGE_COLORS = {
   Bestseller:    '#f97316',
@@ -98,6 +99,7 @@ const TRUST = [
 
 export default function DayTours() {
   const { formatPrice } = useCurrency();
+  const { t } = useLanguage();
   const data     = useOutletContext();
   const navigate = useNavigate();
   const tours    = data.dayTours || [];
@@ -428,7 +430,7 @@ export default function DayTours() {
 
                     <div className="dt-card-footer">
                       <div className="dt-price">
-                        {formatPrice(tour.price, tour.currency || 'USD')}<small>/person</small>
+                        {formatPrice(tour.price, tour.currency || 'USD')}<small>{t('common.perPerson')}</small>
                       </div>
                       <Link
                         to={`/${data.slug}/tours/${tour.id}`}
@@ -436,7 +438,7 @@ export default function DayTours() {
                         className="dt-book"
                         onClick={e => e.stopPropagation()}
                       >
-                        Book Now <ArrowRight size={13} />
+                        {t('common.bookNow')} <ArrowRight size={13} />
                       </Link>
                     </div>
                   </div>

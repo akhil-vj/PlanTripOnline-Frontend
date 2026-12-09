@@ -2,12 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { homeDestinations, homepageConfig } from '../../data/homeData';
 import { useHomepageConfig } from '../../services/homepageService';
 import { useCurrency } from '../../context/CurrencyContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 export default function DestinationCarousel() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   const { carouselDestinations } = useHomepageConfig();
   const { formatPrice } = useCurrency();
+  const { t } = useLanguage();
   
   // Use live destinations from Admin curation
   const destinations = carouselDestinations !== undefined ? carouselDestinations : homeDestinations;
@@ -57,7 +59,7 @@ export default function DestinationCarousel() {
   return (
     <section className="popular-destinations" id="destinations">
       <div className="container">
-        <h2 className="section-title section-header">Popular <span>Destinations</span></h2>
+        <h2 className="section-title section-header">{t('home.explorePopular')} <span>{t('home.destinationsWord')}</span></h2>
         
 
         <div className="carousel-container">
@@ -116,7 +118,7 @@ export default function DestinationCarousel() {
                   <span id="destDescription">{currentDest.duration || '3 Days 2 Nights'}</span>
                 </div>
                 <div className="price-rating">
-                  <div className="price" id="destPrice">From {formatPrice(currentDest.price || '1,299', currentDest.currency || 'MYR')}</div>
+                  <div className="price" id="destPrice">{t('home.from')} {formatPrice(currentDest.price || '1,299', currentDest.currency || 'MYR')}</div>
                   <div className="rating-badge" style={{ display: currentDest.rating ? 'flex' : 'none' }}>
                     <svg className="icon star-icon" viewBox="0 0 24 24">
                       <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>

@@ -2,6 +2,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useOutletContext, useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useCurrency } from '../../context/CurrencyContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 /* ── Shared Child Age Popup ─────────────────────── */
 function ChildAgePopup({ onAdd, onClose }) {
@@ -100,6 +101,7 @@ export default function TourDetail() {
   const [tCode,     setTCode]     = useState('+91');
   const [errors,    setErrors]    = useState({});
   const { formatPrice } = useCurrency();
+  const { t } = useLanguage();
 
   const TABS = [
     { id: 'overview',   label: 'Overview' },
@@ -561,11 +563,11 @@ export default function TourDetail() {
         {/* ── Right: booking sidebar ── */}
         <div className="td-sidebar">
           <div className="td-compact-card">
-            <div className="td-rate-label">Display Rate</div>
+            <div className="td-rate-label">{t('common.displayRate')}</div>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginTop:8 }}>
               <div>
-                <div className="td-rate-price">{formatPrice(tour.adultPrice ?? tour.price, tour.currency || 'USD')} <small>/adult</small></div>
-                <div className="td-rate-child" style={{ marginBottom:0 }}>Child: <span>{formatPrice(tour.childPrice, tour.currency || 'USD')}</span> /child</div>
+                <div className="td-rate-price">{formatPrice(tour.adultPrice ?? tour.price, tour.currency || 'USD')} <small>{t('common.perAdult')}</small></div>
+                <div className="td-rate-child" style={{ marginBottom:0 }}>{t('common.childLabel')}: <span>{formatPrice(tour.childPrice, tour.currency || 'USD')}</span> {t('common.perChild')}</div>
               </div>
               {tour.rating && (
                 <div style={{ textAlign:'right' }}>
@@ -595,7 +597,7 @@ export default function TourDetail() {
                 window.scrollTo(0,0);
               }}
             >
-              Book Now →
+              {t('common.bookNow')} →
             </button>
             <div className="td-guarantee">🔒 Free cancellation &nbsp;·&nbsp; Instant confirmation</div>
           </div>

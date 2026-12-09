@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { publicPost } from '../config/api';
 import { useCurrency } from '../context/CurrencyContext';
+import { useLanguage } from '../context/LanguageContext';
 import CurrencyLanguageSwitcher from '../components/layout/CurrencyLanguageSwitcher';
 
 /* ── Child Age Popup ───────────────────────── */
@@ -42,6 +43,7 @@ export default function BookingPage() {
   const navigate = useNavigate();
   const { destination, country, image, price, childPrice, currency: itemCurrency, rating } = location.state || {};
   const { currency, convert, formatAmount } = useCurrency();
+  const { t } = useLanguage();
 
   const [form, setForm] = useState({
     firstName: '',
@@ -237,7 +239,7 @@ export default function BookingPage() {
               e.currentTarget.style.transform = 'translateX(0)';
             }}
           >
-            ← Back
+            ← {t('common.back')}
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.3px' }}>
@@ -245,7 +247,7 @@ export default function BookingPage() {
             </span>
             <span style={{ color: 'rgba(255, 255, 255, 0.2)' }}>|</span>
             <span style={{ color: '#94a3b8', fontSize: '0.9rem', fontWeight: 500 }}>
-              Checkout for <strong style={{ color: '#f1f5f9' }}>{destination || 'Destination Tour'}</strong>
+              {t('booking.checkoutFor')} <strong style={{ color: '#f1f5f9' }}>{destination || 'Destination Tour'}</strong>
             </span>
           </div>
         </div>
@@ -254,7 +256,7 @@ export default function BookingPage() {
           <CurrencyLanguageSwitcher />
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#34d399', fontSize: '0.82rem', fontWeight: 600, background: 'rgba(16, 185, 129, 0.1)', padding: '6px 14px', borderRadius: 20, border: '1px solid rgba(16, 185, 129, 0.2)' }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#34d399', display: 'inline-block' }}></span>
-            256-Bit SSL Secured
+            {t('booking.sslSecured')}
           </div>
         </div>
       </header>
@@ -581,9 +583,9 @@ export default function BookingPage() {
                   }}
                 >
                   {isProcessingPayment ? (
-                    <>Processing Transaction...</>
+                    <>{t('booking.processing')}</>
                   ) : (
-                    <>Pay {formatAmount(calculations.total, currency)} {currency} Securely ➔</>
+                    <>{t('booking.paySecurely')} {formatAmount(calculations.total, currency)} {currency} {t('booking.securely')} ➔</>
                   )}
                 </button>
               </div>
@@ -1020,26 +1022,26 @@ export default function BookingPage() {
                   {/* Price Breakdown */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
-                      <span>Adults ({calculations.adultCount} × {formatAmount(baseRatePerAdult, currency)})</span>
+                      <span>{t('booking.adults')} ({calculations.adultCount} × {formatAmount(baseRatePerAdult, currency)})</span>
                       <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatAmount(calculations.adultCount * baseRatePerAdult, currency)}</span>
                     </div>
 
                     {calculations.childCount > 0 && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
-                        <span>Children ({calculations.childCount} × {formatAmount(baseRatePerChild, currency)})</span>
+                        <span>{t('booking.children')} ({calculations.childCount} × {formatAmount(baseRatePerChild, currency)})</span>
                         <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatAmount(calculations.childCount * baseRatePerChild, currency)}</span>
                       </div>
                     )}
 
                     {promoApplied && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#16a34a', fontWeight: 600 }}>
-                        <span>Promotional Discount</span>
+                        <span>{t('booking.promoDiscount')}</span>
                         <span>-{formatAmount(calculations.discount, currency)}</span>
                       </div>
                     )}
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
-                      <span>Taxes & Processing (5%)</span>
+                      <span>{t('booking.taxes')}</span>
                       <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatAmount(calculations.taxes, currency)}</span>
                     </div>
 
@@ -1052,8 +1054,8 @@ export default function BookingPage() {
                       alignItems: 'baseline'
                     }}>
                       <div>
-                        <span style={{ display: 'block', fontSize: '0.82rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>Total Price</span>
-                        <span style={{ fontSize: '0.78rem', color: '#16a34a', fontWeight: 600 }}>All inclusions covered</span>
+                        <span style={{ display: 'block', fontSize: '0.82rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.5px' }}>{t('booking.totalPrice')}</span>
+                        <span style={{ fontSize: '0.78rem', color: '#16a34a', fontWeight: 600 }}>{t('booking.allInclusions')}</span>
                       </div>
                       <span style={{ fontSize: '1.75rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.5px' }}>
                         {formatAmount(calculations.total, currency)} <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#64748b' }}>{currency}</span>

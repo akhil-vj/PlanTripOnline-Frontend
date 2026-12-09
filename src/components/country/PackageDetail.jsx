@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useOutletContext, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useCurrency } from '../../context/CurrencyContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 /* ── Child Age Popup ───────────────────────────────── */
 function ChildAgePopup({ onAdd, onClose }) {
@@ -77,6 +78,7 @@ export default function PackageDetail() {
   const location       = useLocation();
   const navigate       = useNavigate();
   const { formatPrice } = useCurrency();
+  const { t } = useLanguage();
 
   const rawPkg = location.state?.pkg
     || (data.tourPackages || []).find(p => p.id === packageSlug);
@@ -420,9 +422,9 @@ export default function PackageDetail() {
         {/* Right sidebar */}
         <div className="pd-sidebar">
           <div className="pd-rate-card">
-            <div className="pd-rate-label">Rate from</div>
-            <div className="pd-rate-price">{formatPrice(pkg.basePrice ?? pkg.price, pkg.currency || 'USD')} <small>/adult</small></div>
-            <div className="pd-rate-child">Child (u12): <span>{formatPrice(pkg.childPrice, pkg.currency || 'USD')}</span> /child</div>
+            <div className="pd-rate-label">{t('common.rateFrom')}</div>
+            <div className="pd-rate-price">{formatPrice(pkg.basePrice ?? pkg.price, pkg.currency || 'USD')} <small>{t('common.perAdult')}</small></div>
+            <div className="pd-rate-child">{t('common.childUnder12')}: <span>{formatPrice(pkg.childPrice, pkg.currency || 'USD')}</span> {t('common.perChild')}</div>
             <div className="pd-rate-features">
               {(pkg.includes || []).slice(0, 4).map((inc, i) => (
                 <div key={i} className="pd-rate-feature"><span>✓</span> {inc}</div>
@@ -441,7 +443,7 @@ export default function PackageDetail() {
                 window.scrollTo(0, 0);
               }}
             >
-              Book Now →
+              {t('common.bookNow')} →
             </button>
             <div className="pd-guarantee">🔒 Flexible cancellation · Best price</div>
           </div>

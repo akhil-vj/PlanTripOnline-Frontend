@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { brandInfo, contactInfo, featuredCountries } from '../../data/global';
 import CurrencyLanguageSwitcher from './CurrencyLanguageSwitcher';
+import { useLanguage } from '../../context/LanguageContext';
 import '../../styles/header.css';
 
 // Known country slugs for detection
@@ -9,12 +10,12 @@ const COUNTRY_SLUGS = featuredCountries.map(c => c.slug);
 
 // Navigation items config
 const NAV_ITEMS = [
-  { label: 'Destinations', path: 'destinations' },
-  { label: 'Day Tours', path: 'day-tours' },
-  { label: 'Transfers', path: 'transfers' },
-  { label: 'Tour Packages', path: 'tour-packages' },
-  { label: 'Customize Trip', path: 'customized-packages' },
-  { label: 'Hotels', path: 'hotels' },
+  { key: 'nav.destinations',  label: 'Destinations',  path: 'destinations' },
+  { key: 'nav.dayTours',      label: 'Day Tours',     path: 'day-tours' },
+  { key: 'nav.transfers',     label: 'Transfers',     path: 'transfers' },
+  { key: 'nav.tourPackages',  label: 'Tour Packages', path: 'tour-packages' },
+  { key: 'nav.customizeTrip', label: 'Customize Trip',path: 'customized-packages' },
+  { key: 'nav.hotels',        label: 'Hotels',        path: 'hotels' },
 ];
 
 export default function Header() {
@@ -24,6 +25,7 @@ export default function Header() {
   const navRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useLanguage();
 
   // Detect if we're on a country page
   const pathSegments = location.pathname.split('/').filter(Boolean);
@@ -126,7 +128,7 @@ export default function Header() {
                         location.pathname === `/${currentCountrySlug}/${item.path}` ? 'nav-active' : ''
                       }`}
                     >
-                      <span>{item.label}</span>
+                      <span>{t(item.key, item.label)}</span>
                     </Link>
                   ) : (
                     /* HOMEPAGE MODE: hover + click-lock dropdown */
@@ -137,7 +139,7 @@ export default function Header() {
                         aria-expanded={isLocked}
                         aria-haspopup="true"
                       >
-                        <span>{item.label}</span>
+                        <span>{t(item.key, item.label)}</span>
                         <svg
                           className={`chevron${isLocked ? ' chevron--up' : ''}`}
                           viewBox="0 0 24 24"
@@ -154,7 +156,7 @@ export default function Header() {
                               className="dropdown-item"
                               onClick={() => setOpenMenu(null)}
                             >
-                              {country.flag} {country.name} {item.label}
+                              {country.flag} {country.name} {t(item.key, item.label)}
                             </Link>
                           ))}
                         </div>
@@ -169,7 +171,7 @@ export default function Header() {
           <div className="header-right">
             <CurrencyLanguageSwitcher />
             <button className="enquire-button" onClick={() => navigate('/enquiry')}>
-              Enquire
+              {t('nav.enquire')}
             </button>
             {isLoggedIn ? (
               <div className="nav-item user-profile" ref={profileMenuRef}>
@@ -194,20 +196,20 @@ export default function Header() {
                   onClick={() => setIsProfileClicked(false)}
                 >
                   <div className="profile-dropdown-header">
-                    Signed in as <strong>{userName}</strong>
+                    {t('nav.signedInAs')} <strong>{userName}</strong>
                   </div>
                   <div className="dropdown-divider"></div>
                   <Link to={userName?.toLowerCase() === 'admin' ? "/admin-dashboard" : "/user-dashboard"} className="dropdown-item">
-                    Dashboard
+                    {t('nav.dashboard')}
                   </Link>
                   <button onClick={handleLogout} className="dropdown-item logout-item">
-                    Logout
+                    {t('nav.logout')}
                   </button>
                 </div>
               </div>
             ) : (
               <button className="login-button" onClick={() => navigate('/login')}>
-                <span className="login-button-text">Login</span>
+                <span className="login-button-text">{t('nav.login')}</span>
                 <div className="login-button-shine"></div>
               </button>
             )}
@@ -236,7 +238,7 @@ export default function Header() {
           {/* Country indicator on mobile */}
           {currentCountry && (
             <div className="mobile-country-indicator">
-              <span>Exploring {currentCountry.name}</span>
+              <span>{t('nav.exploring')} {currentCountry.name}</span>
             </div>
           )}
 
@@ -250,12 +252,12 @@ export default function Header() {
                     location.pathname === `/${currentCountrySlug}/${item.path}` ? 'nav-mobile-active' : ''
                   }`}
                 >
-                  {item.label}
+                  {t(item.key, item.label)}
                 </Link>
               ) : (
                 /* HOMEPAGE MODE: Show country list */
                 <details className="mobile-dropdown">
-                  <summary className="nav-mobile-button">{item.label}</summary>
+                  <summary className="nav-mobile-button">{t(item.key, item.label)}</summary>
                   <div className="mobile-dropdown-content">
                     {featuredCountries.map(country => (
                       <Link key={country.slug} to={`/${country.slug}/${item.path}`} className="mobile-dropdown-item">
@@ -272,7 +274,7 @@ export default function Header() {
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
               <CurrencyLanguageSwitcher compact />
             </div>
-            <button className="mobile-enquire-button" onClick={() => navigate('/enquiry')}>Enquire</button>
+            <button className="mobile-enquire-button" onClick={() => navigate('/enquiry')}>{t('nav.enquire')}</button>
             {isLoggedIn ? (
               <details className="mobile-dropdown user-mobile-dropdown">
                 <summary className="nav-mobile-button" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginTop: '10px' }}>
@@ -282,15 +284,15 @@ export default function Header() {
                   {userName}
                 </summary>
                 <div className="mobile-dropdown-content" style={{ textAlign: 'center', background: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}>
-                  <Link to={userName?.toLowerCase() === 'admin' ? "/admin-dashboard" : "/user-dashboard"} className="mobile-dropdown-item">Dashboard</Link>
+                  <Link to={userName?.toLowerCase() === 'admin' ? "/admin-dashboard" : "/user-dashboard"} className="mobile-dropdown-item">{t('nav.dashboard')}</Link>
                   <button onClick={handleLogout} className="mobile-dropdown-item" style={{ color: '#ef4444', background: 'none', border: 'none', width: '100%', cursor: 'pointer' }}>
-                    Logout
+                    {t('nav.logout')}
                   </button>
                 </div>
               </details>
             ) : (
               <button className="mobile-login-button" onClick={() => navigate('/login')}>
-                  <span className="login-button-text">Login</span>
+                  <span className="login-button-text">{t('nav.login')}</span>
                   <div className="login-button-shine"></div>
               </button>
             )}

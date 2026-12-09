@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { brandInfo, footerData, contactInfo, featuredCountries } from '../../data/global';
+import { useLanguage } from '../../context/LanguageContext';
 
 /* ---------- inline icons ---------- */
 function SocialIcon({ platform }) {
@@ -57,6 +58,7 @@ const PhoneIcon = () => (
 );
 
 export default function Footer() {
+  const { t } = useLanguage();
   return (
     <footer className="footer">
       <style>{`
@@ -152,22 +154,22 @@ export default function Footer() {
               <span className="brand-accent">{brandInfo.displayName.accent}</span>
               <span className="brand-part2">{brandInfo.displayName.part2}</span>
             </h3>
-            <p className="company-description">{footerData.description}</p>
+            <p className="company-description">{t('footer.description', footerData.description)}</p>
           </div>
 
           {/* Quick links */}
           <div className="footer-section quick-links">
-            <h4>Quick Links</h4>
+            <h4>{t('footer.quickLinks')}</h4>
             <ul className="links-list">
-              <li><Link to="/">Home</Link></li>
-              <li><Link to="/about">About Us</Link></li>
-              <li><Link to="/contact">Contact</Link></li>
+              <li><Link to="/">{t('footer.home')}</Link></li>
+              <li><Link to="/about">{t('footer.aboutUs')}</Link></li>
+              <li><Link to="/contact">{t('footer.contact')}</Link></li>
             </ul>
           </div>
 
           {/* Destinations */}
           <div className="footer-section destinations">
-            <h4>Top Destinations</h4>
+            <h4>{t('footer.topDestinations')}</h4>
             <ul className="links-list">
               {featuredCountries.map(country => (
                 <li key={country.slug}>
@@ -179,7 +181,7 @@ export default function Footer() {
 
           {/* Contact */}
           <div className="footer-section contact">
-            <h4>Contact Us</h4>
+            <h4>{t('footer.contactUs')}</h4>
             <ul className="contact-list">
               <li className="contact-item">
                 <span className="contact-icon"><MailIcon /></span>
@@ -194,7 +196,7 @@ export default function Footer() {
 
           {/* Social */}
           <div className="footer-section follow-us">
-            <h4>Follow Us</h4>
+            <h4>{t('footer.followUs')}</h4>
             <div className="social-links">
               {footerData.socialLinks.map((link, index) => (
                 <a
@@ -215,14 +217,14 @@ export default function Footer() {
         <div className="footer-bottom">
           <div className="footer-bottom-content">
             <div className="copyright">
-              &copy; {new Date().getFullYear()} {brandInfo.name}. All rights reserved.
+              &copy; {new Date().getFullYear()} {brandInfo.name}. {t('footer.rightsReserved')}
             </div>
             <div className="footer-bottom-links">
-              <Link to="/privacy">Privacy Policy</Link>
+              <Link to="/privacy">{t('footer.privacy')}</Link>
               <span className="separator">|</span>
-              <Link to="/terms">Terms of Service</Link>
+              <Link to="/terms">{t('footer.terms')}</Link>
               <span className="separator">|</span>
-              <Link to="/cookies">Cookie Policy</Link>
+              <Link to="/cookies">{t('footer.cookies')}</Link>
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { useOutletContext, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useCurrency } from '../../context/CurrencyContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 /* ---------- tiny inline icon set ---------- */
 const PATHS = {
@@ -36,6 +37,7 @@ const includeIcon = (name = '') => {
 
 export default function TourPackages() {
   const { formatPrice } = useCurrency();
+  const { t } = useLanguage();
   const data = useOutletContext();
   const packages = data.tourPackages || [];
   const resultsRef = useRef(null);
@@ -263,7 +265,7 @@ export default function TourPackages() {
                 <div className="pkg-featured-footer">
                   <div>
                     <div className="pkg-price-label">Starting from</div>
-                    <div className="pkg-price">{formatPrice(featured.price, featured.currency || 'USD')} <small>/person</small></div>
+                    <div className="pkg-price">{formatPrice(featured.price, featured.currency || 'USD')} <small>{t('common.perPerson')}</small></div>
                   </div>
                   <Link {...bookLink(featured)} className="pkg-cta">Book This Package <Icon name="arrow" size={18} sw={2.4} /></Link>
                 </div>
