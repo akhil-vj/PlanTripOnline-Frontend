@@ -6,6 +6,7 @@ import {
   SlidePanel, Field, inputStyle, selectStyle, SaveButton, FormMessage,
   CountrySelect, CountryFilterBar, DestinationSelect, ImageUpload, sanitize,
 } from './ContentShared';
+import CurrencySelect from './CurrencySelect';
 
 /* ── CSV parser ───────────────────────────────────────────────────────────── */
 function parseCSV(text) {
@@ -28,7 +29,7 @@ function parseCSV(text) {
 function HotelForm({ initial = {}, onSave, saving, msg }) {
   const [d, setD] = useState({
     country_id: '', slug: '', title: '', location: '', image: '', badge: '',
-    category: 'upscale', stars: '4', destination: '', price: '',
+    category: 'upscale', stars: '4', destination: '', currency: 'USD', price: '',
     amenities: '', description: '', is_active: true, is_featured: false,
     ...sanitize(initial),
     amenities: Array.isArray(initial.amenities) ? initial.amenities.join('\n') : (initial.amenities || ''),
@@ -60,7 +61,10 @@ function HotelForm({ initial = {}, onSave, saving, msg }) {
         <Field label="Stars">
           <select style={selectStyle} value={d.stars} onChange={set('stars')}>{['1','2','3','4','5'].map(s => <option key={s}>{s}</option>)}</select>
         </Field>
-        <Field label="Price per night (USD)" required><input style={inputStyle} type="number" step="0.01" value={d.price} onChange={set('price')} required placeholder="380" /></Field>
+        <Field label="Currency" required>
+          <CurrencySelect value={d.currency} onChange={v => setD(p => ({ ...p, currency: v }))} />
+        </Field>
+        <Field label={`Price per night (${d.currency || 'USD'})`} required><input style={inputStyle} type="number" step="0.01" value={d.price} onChange={set('price')} required placeholder="380" /></Field>
         <Field label="Badge"><input style={inputStyle} value={d.badge} onChange={set('badge')} placeholder="Featured" /></Field>
       </div>
       <Field label="Image">

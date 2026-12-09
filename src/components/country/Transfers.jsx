@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useOutletContext, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { useCurrency } from '../../context/CurrencyContext';
 
 /* ───────── Inline SVG icons ───────── */
 const Svg = ({ children, size = 20, fill = 'none', stroke = 'currentColor', sw = 1.8, ...rest }) => (
@@ -63,6 +64,7 @@ const FEATURES = [
 ];
 
 export default function Transfers() {
+  const { formatPrice } = useCurrency();
   const data      = useOutletContext();
   const transfers = data.transfers || [];
   const [searchQuery, setSearchQuery] = useState('');
@@ -284,7 +286,7 @@ export default function Transfers() {
                   )}
 
                   <div className="tf-card-footer">
-                    <div className="tf-price">{priceLabel(transfer.price)}</div>
+                    <div className="tf-price">{formatPrice(transfer.price, transfer.currency || 'USD')}</div>
                     <Link
                       to={`/${data.slug}/transfers/${transfer.id}`}
                       state={{ transfer, country: data }}

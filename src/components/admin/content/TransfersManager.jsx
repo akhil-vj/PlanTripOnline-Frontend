@@ -7,6 +7,7 @@ import {
   CountrySelect, CountryFilterBar, DestinationSelect, ImageUpload, sanitize,
   SectionHeading, RepeaterList, StringListInput, parseCSV,
 } from './ContentShared';
+import CurrencySelect from './CurrencySelect';
 
 const toList = val => Array.isArray(val) ? val : (typeof val === 'string' && val.trim() ? val.split('\n').map(s => s.trim()).filter(Boolean) : []);
 const cleanList = arr => (Array.isArray(arr) ? arr.map(s => String(s).trim()).filter(Boolean) : []);
@@ -37,7 +38,7 @@ function initVehicleOptions(initial) {
 function TransferForm({ initial = {}, onSave, saving, msg }) {
   const [d, setD] = useState({
     country_id: '', destination_id: '', slug: '', title: '', from_location: '', to_location: '',
-    duration: '', price: '', child_price: '', image: '', description: '',
+    duration: '', currency: 'USD', price: '', child_price: '', image: '', description: '',
     is_active: true, is_featured: false,
     ...sanitize(initial),
     vehicle_options: initVehicleOptions(initial),
@@ -85,9 +86,12 @@ function TransferForm({ initial = {}, onSave, saving, msg }) {
       </div>
 
       <SectionHeading title="Pricing" />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <Field label="Base Price / Adult (USD)" required><input style={inputStyle} type="number" step="0.01" min="0" value={d.price} onChange={set('price')} required placeholder="25" /></Field>
-        <Field label="Child Price (USD)" hint="Default: 50% of adult rate"><input style={inputStyle} type="number" step="0.01" min="0" value={d.child_price} onChange={set('child_price')} placeholder="12.50" /></Field>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+        <Field label="Currency" required>
+          <CurrencySelect value={d.currency} onChange={v => setD(p => ({ ...p, currency: v }))} />
+        </Field>
+        <Field label={`Base Price / Adult (${d.currency || 'USD'})`} required><input style={inputStyle} type="number" step="0.01" min="0" value={d.price} onChange={set('price')} required placeholder="25" /></Field>
+        <Field label={`Child Price (${d.currency || 'USD'})`} hint="Default: 50% of adult rate"><input style={inputStyle} type="number" step="0.01" min="0" value={d.child_price} onChange={set('child_price')} placeholder="12.50" /></Field>
       </div>
 
       <SectionHeading title="Vehicle Options" />

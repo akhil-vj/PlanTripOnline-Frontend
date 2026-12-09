@@ -7,6 +7,7 @@ import {
   CountrySelect, CountryFilterBar, DestinationSelect, ImageUpload, sanitize,
   SectionHeading, RepeaterList, StringListInput, parseCSV,
 } from './ContentShared';
+import CurrencySelect from './CurrencySelect';
 
 const toList = val => Array.isArray(val) ? val : (typeof val === 'string' && val.trim() ? val.split('\n').map(s => s.trim()).filter(Boolean) : []);
 const cleanList = arr => (Array.isArray(arr) ? arr.map(s => String(s).trim()).filter(Boolean) : []);
@@ -14,7 +15,7 @@ const cleanList = arr => (Array.isArray(arr) ? arr.map(s => String(s).trim()).fi
 function TourForm({ initial = {}, onSave, saving, msg }) {
   const [d, setD] = useState({
     country_id: '', destination_id: '', slug: '', title: '', location: '', image: '',
-    badge: '', duration: '', description: '', price: '', child_price: '',
+    badge: '', duration: '', description: '', currency: 'USD', price: '', child_price: '',
     rating: '',
     is_active: true, is_featured: false,
     ...sanitize(initial),
@@ -65,9 +66,14 @@ function TourForm({ initial = {}, onSave, saving, msg }) {
       </div>
 
       <SectionHeading title="Pricing & Social Proof" />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-        <Field label="Adult Price (USD)" required><input style={inputStyle} type="number" step="0.01" min="0" value={d.price} onChange={set('price')} placeholder="45" required /></Field>
-        <Field label="Child Price (USD)" hint="Default: 60% of adult"><input style={inputStyle} type="number" step="0.01" min="0" value={d.child_price} onChange={set('child_price')} placeholder="27" /></Field>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 12 }}>
+        <Field label="Currency" required>
+          <CurrencySelect value={d.currency} onChange={v => setD(p => ({ ...p, currency: v }))} />
+        </Field>
+        <Field label={`Adult Price (${d.currency || 'USD'})`} required><input style={inputStyle} type="number" step="0.01" min="0" value={d.price} onChange={set('price')} placeholder="45" required /></Field>
+        <Field label={`Child Price (${d.currency || 'USD'})`} hint="Default: 60% of adult"><input style={inputStyle} type="number" step="0.01" min="0" value={d.child_price} onChange={set('child_price')} placeholder="27" /></Field>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <Field label="Rating (0–5)"><input style={inputStyle} type="number" step="0.1" min="0" max="5" value={d.rating} onChange={set('rating')} placeholder="4.9" /></Field>
         <Field label="Reviews Count"><input style={inputStyle} type="number" min="0" value={d.reviews_count} onChange={set('reviews_count')} placeholder="324" /></Field>
       </div>

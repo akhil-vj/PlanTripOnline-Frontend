@@ -68,7 +68,11 @@ export default function App() {
         <Route path="enquiry" element={<EnquiryPage />} />
         <Route path="plan-trip" element={<PlanTripPage />} />
         <Route path="destination-tours" element={<DestinationToursPage />} />
-        <Route path="book-trip" element={<BookingPage />} />
+        <Route path="book-trip" element={
+          <ProtectedRoute>
+            <BookingPage />
+          </ProtectedRoute>
+        } />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         
         <Route element={<Layout />}>

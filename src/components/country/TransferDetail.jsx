@@ -142,6 +142,10 @@ export default function TransferDetail() {
 
   async function goOffline() {
     if (!validate()) return;
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
     try {
       const res = await publicPost('/api/bookings', {
         destination:    raw?.title || 'Transfer',
@@ -173,12 +177,18 @@ export default function TransferDetail() {
 
   function goOnline() {
     if (!validate()) return;
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
     navigate('/book-trip', {
       state: {
         destination: raw?.title || 'Transfer',
         country: data.name,
         image: raw?.image,
-        price: `$${total}`,
+        price: raw?.price || total,
+        childPrice: raw?.child_price,
+        currency: raw?.currency || 'USD',
         prefill: { fullName, cc, whatsapp, email, startDest, endDest, pickup, dropPt, vehicle, adults, kids, date: selDate, flightNo, flightType, flightTime, pickupTime, rep, total },
         paymentMethod: 'online',
       }

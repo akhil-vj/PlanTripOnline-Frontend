@@ -67,8 +67,13 @@ export default function LoginPage() {
           localStorage.setItem('userName',   data.user?.name || data.user?.full_name || formData.login_id);
           localStorage.setItem('userEmail',  data.user?.email || formData.login_id);
 
-          // Redirect based on role
-          navigate(role === 'admin' ? '/admin-dashboard' : '/user-dashboard');
+          // Redirect back to intended page (e.g. /book-trip) or dashboard based on role
+          const from = location.state?.from;
+          if (from?.pathname) {
+            navigate(`${from.pathname}${from.search || ''}`, { state: from.state, replace: true });
+          } else {
+            navigate(role === 'admin' ? '/admin-dashboard' : '/user-dashboard');
+          }
         } else {
           setError('Login failed — no token received.');
         }

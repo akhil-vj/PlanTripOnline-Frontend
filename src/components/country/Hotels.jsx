@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { useOutletContext, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { useCurrency } from '../../context/CurrencyContext';
 
 /* ---------- tiny inline icon set (stroke icons) ---------- */
 const PATHS = {
@@ -46,6 +47,7 @@ const badgeTone = (badge = '') => {
 const reviewsText = (r) => (!r ? '' : /review/i.test(String(r)) ? r : `${r} reviews`);
 
 export default function Hotels() {
+  const { formatPrice } = useCurrency();
   const data = useOutletContext();
   const hotels = data.hotels || [];
   const gridRef = useRef(null);
@@ -339,7 +341,7 @@ export default function Hotels() {
                   <div className="ht-card-footer">
                     <div>
                       <div className="ht-price-label">Starting from</div>
-                      <div className="ht-price">{hotel.price} <small>/night</small></div>
+                      <div className="ht-price">{formatPrice(hotel.price, hotel.currency || 'USD')} <small>/night</small></div>
                     </div>
                     <Link to="/enquiry" className="ht-enquire">Enquire <Icon name="arrow" size={16} sw={2.4} /></Link>
                   </div>

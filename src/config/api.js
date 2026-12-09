@@ -4,10 +4,16 @@ export const API_BASE_URL = 'https://backend.plantriponline.com';
 // Called whenever any admin request gets a 401 Unauthorized response.
 // Clears local storage and redirects to /login.
 function handle401() {
+  const hadToken = Boolean(localStorage.getItem('token'));
   ['token', 'userRole', 'userName', 'userEmail'].forEach(k => localStorage.removeItem(k));
-  // Use replace so the user can't navigate back to the protected page
-  if (!window.location.pathname.includes('/login')) {
-    window.location.replace('/login?session=expired');
+  const path = window.location.pathname;
+  const isProtectedPath =
+    path.startsWith('/admin-dashboard') ||
+    path.startsWith('/user-dashboard') ||
+    path.startsWith('/book-trip');
+  // Only redirect to /login if the user is on a protected route
+  if (isProtectedPath && !path.includes('/login')) {
+    window.location.replace(hadToken ? '/login?session=expired' : '/login');
   }
 }
 

@@ -1,6 +1,7 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 
 const ProtectedRoute = ({ children, adminOnly = false, userOnly = false }) => {
+  const location  = useLocation();
   const token     = localStorage.getItem('token');
   const userRole  = localStorage.getItem('userRole');  // 'admin' | 'user'
   const userEmail = localStorage.getItem('userEmail');
@@ -9,7 +10,7 @@ const ProtectedRoute = ({ children, adminOnly = false, userOnly = false }) => {
   const isAdmin = userRole === 'admin' || userEmail === 'admin@plantriponline.com';
 
   if (!token) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
   if (adminOnly && !isAdmin) {

@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { useOutletContext, useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { useCurrency } from '../../context/CurrencyContext';
 
 /* ── Shared Child Age Popup ─────────────────────── */
 function ChildAgePopup({ onAdd, onClose }) {
@@ -98,6 +99,7 @@ export default function TourDetail() {
   const [tel,       setTel]       = useState('');
   const [tCode,     setTCode]     = useState('+91');
   const [errors,    setErrors]    = useState({});
+  const { formatPrice } = useCurrency();
 
   const TABS = [
     { id: 'overview',   label: 'Overview' },
@@ -145,12 +147,18 @@ export default function TourDetail() {
   function handlePaymentOnline(e) {
     e.preventDefault();
     if (!validate()) return;
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
     navigate('/book-trip', {
       state: {
         destination: tour.title,
         country: data.name,
         image: tour.image,
-        price: `$${total}`,
+        price: tour.adultPrice,
+        childPrice: tour.childPrice,
+        currency: tour.currency || 'USD',
         rating: tour.rating,
         prefill: { firstName, lastName, email, whatsapp: `${wCode}${whatsapp}`, tel: `${tCode}${tel}`, date: selDate, adults, children, pickup, dropPoint, nationality, promo, total },
         paymentMethod: 'online',
@@ -161,9 +169,18 @@ export default function TourDetail() {
   function handleOffline(e) {
     e.preventDefault();
     if (!validate()) return;
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
     navigate('/book-trip', {
       state: {
-        destination: tour.title, country: data.name, image: tour.image, price: `$${total}`,
+        destination: tour.title,
+        country: data.name,
+        image: tour.image,
+        price: tour.adultPrice,
+        childPrice: tour.childPrice,
+        currency: tour.currency || 'USD',
         prefill: { firstName, lastName, email, whatsapp: `${wCode}${whatsapp}`, tel: `${tCode}${tel}`, date: selDate, adults, children, pickup, dropPoint, nationality, promo, total },
         paymentMethod: 'offline',
       }
@@ -547,8 +564,8 @@ export default function TourDetail() {
             <div className="td-rate-label">Display Rate</div>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginTop:8 }}>
               <div>
-                <div className="td-rate-price">{tour.price} <small>/adult</small></div>
-                <div className="td-rate-child" style={{ marginBottom:0 }}>Child: <span>${tour.childPrice}</span> /child</div>
+                <div className="td-rate-price">{formatPrice(tour.adultPrice ?? tour.price, tour.currency || 'USD')} <small>/adult</small></div>
+                <div className="td-rate-child" style={{ marginBottom:0 }}>Child: <span>{formatPrice(tour.childPrice, tour.currency || 'USD')}</span> /child</div>
               </div>
               {tour.rating && (
                 <div style={{ textAlign:'right' }}>
@@ -567,7 +584,17 @@ export default function TourDetail() {
               {tour.duration && <div className="td-compact-feature"><span>⏱</span> {tour.duration.replace('⏱ ','')}</div>}
             </div>
 
-            <button className="td-book-now-btn" onClick={() => { setShowBooking(true); window.scrollTo(0,0); }}>
+            <button
+              className="td-book-now-btn"
+              onClick={() => {
+                if (!localStorage.getItem('token')) {
+                  navigate('/login', { state: { from: location } });
+                  return;
+                }
+                setShowBooking(true);
+                window.scrollTo(0,0);
+              }}
+            >
               Book Now →
             </button>
             <div className="td-guarantee">🔒 Free cancellation &nbsp;·&nbsp; Instant confirmation</div>

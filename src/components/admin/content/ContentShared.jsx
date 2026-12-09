@@ -75,6 +75,9 @@ export function CountrySelect({ value, onChange, required = true }) {
   );
 }
 
+/* ── CurrencySelect — re-exported from dedicated component ───────────── */
+export { default as CurrencySelect } from './CurrencySelect';
+
 /* ── useDestinations — fetches destinations for a given country_id ────── */
 export function useDestinations(countryId) {
   const [destinations, setDestinations] = useState([]);

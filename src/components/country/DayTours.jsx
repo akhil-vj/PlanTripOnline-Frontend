@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { useOutletContext, Link, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { useCurrency } from '../../context/CurrencyContext';
 
 const BADGE_COLORS = {
   Bestseller:    '#f97316',
@@ -96,6 +97,7 @@ const TRUST = [
 ];
 
 export default function DayTours() {
+  const { formatPrice } = useCurrency();
   const data     = useOutletContext();
   const navigate = useNavigate();
   const tours    = data.dayTours || [];
@@ -426,7 +428,7 @@ export default function DayTours() {
 
                     <div className="dt-card-footer">
                       <div className="dt-price">
-                        {tour.price}<small>/person</small>
+                        {formatPrice(tour.price, tour.currency || 'USD')}<small>/person</small>
                       </div>
                       <Link
                         to={`/${data.slug}/tours/${tour.id}`}

@@ -7,6 +7,7 @@ import {
   CountrySelect, CountryFilterBar, DestinationSelect, ImageUpload, sanitize,
   SectionHeading, RepeaterList, StringListInput, parseCSV,
 } from './ContentShared';
+import CurrencySelect from './CurrencySelect';
 
 const toList = val => Array.isArray(val) ? val : (typeof val === 'string' && val.trim() ? val.split('\n').map(s => s.trim()).filter(Boolean) : []);
 const cleanList = arr => (Array.isArray(arr) ? arr.map(s => String(s).trim()).filter(Boolean) : []);
@@ -15,7 +16,7 @@ function PackageForm({ initial = {}, onSave, saving, msg }) {
   const [d, setD] = useState({
     country_id: '', destination_id: '', slug: '', title: '', subtitle: '', image: '', badge: '',
     duration: '', duration_days: '', duration_nights: '',
-    price: '', child_price: '',
+    currency: 'USD', price: '', child_price: '',
     description: '', terms: '',
     is_active: true, is_featured: false,
     ...sanitize(initial),
@@ -64,9 +65,12 @@ function PackageForm({ initial = {}, onSave, saving, msg }) {
       <Field label="Subtitle / Route Summary"><input style={inputStyle} value={d.subtitle} onChange={set('subtitle')} placeholder="Bangkok • Chiang Mai • Phuket" /></Field>
 
       <SectionHeading title="Pricing" />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <Field label="Adult Price (USD)" required><input style={inputStyle} type="number" step="0.01" min="0" value={d.price} onChange={set('price')} required placeholder="1299" /></Field>
-        <Field label="Child Price (USD)" hint="Default: 70% of adult price"><input style={inputStyle} type="number" step="0.01" min="0" value={d.child_price} onChange={set('child_price')} placeholder="909" /></Field>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+        <Field label="Currency" required>
+          <CurrencySelect value={d.currency} onChange={v => setD(p => ({ ...p, currency: v }))} />
+        </Field>
+        <Field label={`Adult Price (${d.currency || 'USD'})`} required><input style={inputStyle} type="number" step="0.01" min="0" value={d.price} onChange={set('price')} required placeholder="1299" /></Field>
+        <Field label={`Child Price (${d.currency || 'USD'})`} hint="Default: 70% of adult price"><input style={inputStyle} type="number" step="0.01" min="0" value={d.child_price} onChange={set('child_price')} placeholder="909" /></Field>
       </div>
 
       <SectionHeading title="Media & Overview" />

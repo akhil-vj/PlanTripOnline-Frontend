@@ -2,6 +2,8 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { publicPost } from '../config/api';
+import { useCurrency } from '../context/CurrencyContext';
+import CurrencyLanguageSwitcher from '../components/layout/CurrencyLanguageSwitcher';
 
 /* ── Child Age Popup ───────────────────────── */
 function ChildAgePopup({ onAdd, onClose }) {
@@ -38,7 +40,8 @@ function ChildAgePopup({ onAdd, onClose }) {
 export default function BookingPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { destination, country, image, price, rating } = location.state || {};
+  const { destination, country, image, price, childPrice, currency: itemCurrency, rating } = location.state || {};
+  const { currency, convert, formatAmount } = useCurrency();
 
   const [form, setForm] = useState({
     firstName: '',
@@ -80,18 +83,21 @@ export default function BookingPage() {
   });
   const [upiId, setUpiId] = useState('');
 
-  const baseRatePerAdult = 120;
-  const baseRatePerChild = 70;
+  const sourceCurrency = itemCurrency || 'USD';
+  const rawAdult = price != null && price !== '' ? price : 120;
+  const rawChild = childPrice != null && childPrice !== '' ? childPrice : 70;
+  const baseRatePerAdult = convert(rawAdult, sourceCurrency, currency);
+  const baseRatePerChild = convert(rawChild, sourceCurrency, currency);
 
   const calculations = useMemo(() => {
     const adultCount = parseInt(form.adults, 10) || 0;
     const childCount = kids.length;
-    const subtotal = (adultCount * baseRatePerAdult) + (childCount * baseRatePerChild);
-    const discount = promoApplied ? promoDiscount : 0;
-    const taxes = Math.round((subtotal - discount) * 0.05); // 5% service & tax
-    const total = Math.max(0, subtotal - discount + taxes);
+    const subtotal = Math.round(((adultCount * baseRatePerAdult) + (childCount * baseRatePerChild)) * 100) / 100;
+    const discount = promoApplied ? convert(promoDiscount, 'USD', currency) : 0;
+    const taxes = Math.round((Math.max(0, subtotal - discount)) * 0.05 * 100) / 100; // 5% service & tax
+    const total = Math.round(Math.max(0, subtotal - discount + taxes) * 100) / 100;
     return { adultCount, childCount, subtotal, discount, taxes, total };
-  }, [form.adults, kids, promoApplied, promoDiscount]);
+  }, [form.adults, kids, baseRatePerAdult, baseRatePerChild, promoApplied, promoDiscount, convert, currency]);
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -147,7 +153,7 @@ export default function BookingPage() {
         discount:       calculations.discount,
         taxes:          calculations.taxes,
         total_amount:   calculations.total,
-        currency:       'USD',
+        currency,
       };
       const res = await publicPost('/api/bookings', payload);
       if (res.booking_reference) setBookingRef(res.booking_reference);
@@ -244,7 +250,8 @@ export default function BookingPage() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <CurrencyLanguageSwitcher />
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#34d399', fontSize: '0.82rem', fontWeight: 600, background: 'rgba(16, 185, 129, 0.1)', padding: '6px 14px', borderRadius: 20, border: '1px solid rgba(16, 185, 129, 0.2)' }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#34d399', display: 'inline-block' }}></span>
             256-Bit SSL Secured
@@ -331,7 +338,7 @@ export default function BookingPage() {
             </h2>
             <p style={{ color: '#64748b', fontSize: '1.05rem', lineHeight: 1.6, maxWidth: 520, margin: '0 auto 28px' }}>
               {paymentMethod === 'online' ? (
-                <>Thank you, <strong>{form.firstName} {form.lastName}</strong>! Your payment of <strong>${calculations.total} USD</strong> has been approved. Your e-tickets and tax invoice have been dispatched to <strong>{form.email}</strong>.</>
+                <>Thank you, <strong>{form.firstName} {form.lastName}</strong>! Your payment of <strong>{formatAmount(calculations.total, currency)} {currency}</strong> has been approved. Your e-tickets and tax invoice have been dispatched to <strong>{form.email}</strong>.</>
               ) : (
                 <>Thank you, <strong>{form.firstName} {form.lastName}</strong>! Your offline booking for <strong>{destination}</strong> is registered. Our concierge team will connect with you via WhatsApp/Call at <strong>{form.countryCode} {form.telephone}</strong> to arrange your arrival handover.</>
               )}
@@ -353,7 +360,7 @@ export default function BookingPage() {
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
                 <span>Total Amount:</span>
-                <strong style={{ color: '#2563eb', fontSize: '1.1rem' }}>${calculations.total} USD</strong>
+                <strong style={{ color: '#2563eb', fontSize: '1.1rem' }}>{formatAmount(calculations.total, currency)} {currency}</strong>
               </div>
             </div>
             <button
@@ -404,7 +411,7 @@ export default function BookingPage() {
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <span style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>Total Payable</span>
-                  <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0f172a' }}>${calculations.total} <span style={{ fontSize: '1rem', color: '#64748b' }}>USD</span></div>
+                  <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#0f172a' }}>{formatAmount(calculations.total, currency)} <span style={{ fontSize: '1rem', color: '#64748b' }}>{currency}</span></div>
                 </div>
               </div>
 
@@ -576,7 +583,7 @@ export default function BookingPage() {
                   {isProcessingPayment ? (
                     <>Processing Transaction...</>
                   ) : (
-                    <>Pay ${calculations.total} USD Securely ➔</>
+                    <>Pay {formatAmount(calculations.total, currency)} {currency} Securely ➔</>
                   )}
                 </button>
               </div>
@@ -766,7 +773,7 @@ export default function BookingPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
                       <div>
                         <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#0f172a' }}>Adults</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Age 12+ (${baseRatePerAdult}/person)</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Age 12+ ({formatAmount(baseRatePerAdult, currency)}/person)</div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                         <button
@@ -789,7 +796,7 @@ export default function BookingPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: kids.length > 0 ? 10 : 0 }}>
                       <div>
                         <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#0f172a' }}>Children</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Age 0–17 (${baseRatePerChild}/person)</div>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Age 0–17 ({formatAmount(baseRatePerChild, currency)}/person)</div>
                       </div>
                       <button type="button" onClick={() => setShowKidPop(true)}
                         style={{ ...counterBtnStyle, border: '2px solid #2563eb', color: '#2563eb', width: 34, height: 34, fontSize: '1.3rem' }}>+</button>
@@ -1000,7 +1007,7 @@ export default function BookingPage() {
                     </div>
                     {promoApplied && (
                       <p style={{ margin: '6px 0 0', color: '#16a34a', fontSize: '0.8rem', fontWeight: 600 }}>
-                        ✓ $25 discount voucher applied!
+                        ✓ {formatAmount(calculations.discount, currency)} discount voucher applied!
                       </p>
                     )}
                     {promoError && (
@@ -1013,27 +1020,27 @@ export default function BookingPage() {
                   {/* Price Breakdown */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
-                      <span>Adults ({calculations.adultCount} × ${baseRatePerAdult})</span>
-                      <span style={{ fontWeight: 600, color: '#1e293b' }}>${calculations.adultCount * baseRatePerAdult}</span>
+                      <span>Adults ({calculations.adultCount} × {formatAmount(baseRatePerAdult, currency)})</span>
+                      <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatAmount(calculations.adultCount * baseRatePerAdult, currency)}</span>
                     </div>
 
                     {calculations.childCount > 0 && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
-                        <span>Children ({calculations.childCount} × ${baseRatePerChild})</span>
-                        <span style={{ fontWeight: 600, color: '#1e293b' }}>${calculations.childCount * baseRatePerChild}</span>
+                        <span>Children ({calculations.childCount} × {formatAmount(baseRatePerChild, currency)})</span>
+                        <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatAmount(calculations.childCount * baseRatePerChild, currency)}</span>
                       </div>
                     )}
 
                     {promoApplied && (
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#16a34a', fontWeight: 600 }}>
                         <span>Promotional Discount</span>
-                        <span>-${promoDiscount}</span>
+                        <span>-{formatAmount(calculations.discount, currency)}</span>
                       </div>
                     )}
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
                       <span>Taxes & Processing (5%)</span>
-                      <span style={{ fontWeight: 600, color: '#1e293b' }}>${calculations.taxes}</span>
+                      <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatAmount(calculations.taxes, currency)}</span>
                     </div>
 
                     <div style={{
@@ -1049,7 +1056,7 @@ export default function BookingPage() {
                         <span style={{ fontSize: '0.78rem', color: '#16a34a', fontWeight: 600 }}>All inclusions covered</span>
                       </div>
                       <span style={{ fontSize: '1.75rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.5px' }}>
-                        ${calculations.total} <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#64748b' }}>USD</span>
+                        {formatAmount(calculations.total, currency)} <span style={{ fontSize: '0.95rem', fontWeight: 600, color: '#64748b' }}>{currency}</span>
                       </span>
                     </div>
                   </div>

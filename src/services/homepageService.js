@@ -168,24 +168,26 @@ export async function loadAllExistingCountries() {
     });
   });
 
-  // Fetch live countries from backend if available
-  try {
-    const res = await adminGet('/api/admin/countries');
-    const list = Array.isArray(res) ? res : (res?.data || []);
-    list.forEach(c => {
-      const slug = (c.slug || c.name || '').toLowerCase().trim();
-      const existing = map.get(slug) || {};
-      map.set(slug, {
-        ...existing,
-        ...c,
-        slug,
-        flag: c.flag || existing.flag || '🌏',
-        name: c.name || existing.name,
-        id: c.id || existing.id,
+  // Fetch live countries from backend if authenticated
+  if (localStorage.getItem('token')) {
+    try {
+      const res = await adminGet('/api/admin/countries');
+      const list = Array.isArray(res) ? res : (res?.data || []);
+      list.forEach(c => {
+        const slug = (c.slug || c.name || '').toLowerCase().trim();
+        const existing = map.get(slug) || {};
+        map.set(slug, {
+          ...existing,
+          ...c,
+          slug,
+          flag: c.flag || existing.flag || '🌏',
+          name: c.name || existing.name,
+          id: c.id || existing.id,
+        });
       });
-    });
-  } catch {
-    // Silently continue with seeds if offline or unauthenticated
+    } catch {
+      // Silently continue with seeds if offline or unauthenticated
+    }
   }
 
   return Array.from(map.values());
@@ -200,16 +202,18 @@ export async function loadAllExistingDestinations() {
   // Load seeds first
   getSeedDestinations().forEach(d => map.set(d.key, d));
 
-  // Merge backend destinations
-  try {
-    const res = await adminGet('/api/admin/destinations');
-    const list = Array.isArray(res) ? res : (res?.data || []);
-    list.forEach(d => {
-      const norm = normalizeDest(d);
-      map.set(norm.key, { ...map.get(norm.key), ...norm });
-    });
-  } catch {
-    // Silently continue with seeds
+  // Merge backend destinations if authenticated
+  if (localStorage.getItem('token')) {
+    try {
+      const res = await adminGet('/api/admin/destinations');
+      const list = Array.isArray(res) ? res : (res?.data || []);
+      list.forEach(d => {
+        const norm = normalizeDest(d);
+        map.set(norm.key, { ...map.get(norm.key), ...norm });
+      });
+    } catch {
+      // Silently continue with seeds
+    }
   }
 
   return Array.from(map.values());
@@ -224,16 +228,18 @@ export async function loadAllExistingDayTours() {
   // Load seeds first
   getSeedDayTours().forEach(t => map.set(t.key, t));
 
-  // Merge backend day tours
-  try {
-    const res = await adminGet('/api/admin/day-tours');
-    const list = Array.isArray(res) ? res : (res?.data || []);
-    list.forEach(t => {
-      const norm = normalizeTour(t);
-      map.set(norm.key, { ...map.get(norm.key), ...norm });
-    });
-  } catch {
-    // Silently continue with seeds
+  // Merge backend day tours if authenticated
+  if (localStorage.getItem('token')) {
+    try {
+      const res = await adminGet('/api/admin/day-tours');
+      const list = Array.isArray(res) ? res : (res?.data || []);
+      list.forEach(t => {
+        const norm = normalizeTour(t);
+        map.set(norm.key, { ...map.get(norm.key), ...norm });
+      });
+    } catch {
+      // Silently continue with seeds
+    }
   }
 
   return Array.from(map.values());

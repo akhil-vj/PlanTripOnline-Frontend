@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useOutletContext, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { useCurrency } from '../../context/CurrencyContext';
 
 /* ── Child Age Popup ───────────────────────────────── */
 function ChildAgePopup({ onAdd, onClose }) {
@@ -75,6 +76,7 @@ export default function PackageDetail() {
   const { packageSlug } = useParams();
   const location       = useLocation();
   const navigate       = useNavigate();
+  const { formatPrice } = useCurrency();
 
   const rawPkg = location.state?.pkg
     || (data.tourPackages || []).find(p => p.id === packageSlug);
@@ -124,12 +126,18 @@ export default function PackageDetail() {
   function handleConfirm(e) {
     e.preventDefault();
     if (!validate()) return;
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
     navigate('/book-trip', {
       state: {
         destination: pkg.title,
         country: data.name,
         image: pkg.image,
-        price: `$${total}`,
+        price: pkg.basePrice,
+        childPrice: pkg.childPrice,
+        currency: pkg.currency || 'USD',
         prefill: { firstName, lastName, nationality, adults, children, arrDate, depDate, email, whatsapp:`${wCode}${whatsapp}`, tel:`${tCode}${tel}`, arrFlight, arrAirport, depFlight, depAirport, roomType, hotelPref, note, total },
         paymentMethod: 'online',
       }
@@ -413,15 +421,26 @@ export default function PackageDetail() {
         <div className="pd-sidebar">
           <div className="pd-rate-card">
             <div className="pd-rate-label">Rate from</div>
-            <div className="pd-rate-price">{pkg.price} <small>/adult</small></div>
-            <div className="pd-rate-child">Child (u12): <span>${pkg.childPrice}</span> /child</div>
+            <div className="pd-rate-price">{formatPrice(pkg.basePrice ?? pkg.price, pkg.currency || 'USD')} <small>/adult</small></div>
+            <div className="pd-rate-child">Child (u12): <span>{formatPrice(pkg.childPrice, pkg.currency || 'USD')}</span> /child</div>
             <div className="pd-rate-features">
               {(pkg.includes || []).slice(0, 4).map((inc, i) => (
                 <div key={i} className="pd-rate-feature"><span>✓</span> {inc}</div>
               ))}
               {pkg.duration && <div className="pd-rate-feature"><span>⏱</span> {pkg.duration}</div>}
             </div>
-            <button type="button" className="pd-book-now-btn" onClick={() => { setShowBooking(true); window.scrollTo(0, 0); }}>
+            <button
+              type="button"
+              className="pd-book-now-btn"
+              onClick={() => {
+                if (!localStorage.getItem('token')) {
+                  navigate('/login', { state: { from: location } });
+                  return;
+                }
+                setShowBooking(true);
+                window.scrollTo(0, 0);
+              }}
+            >
               Book Now →
             </button>
             <div className="pd-guarantee">🔒 Flexible cancellation · Best price</div>

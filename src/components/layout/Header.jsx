@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { brandInfo, contactInfo, featuredCountries } from '../../data/global';
+import CurrencyLanguageSwitcher from './CurrencyLanguageSwitcher';
 import '../../styles/header.css';
 
 // Known country slugs for detection
@@ -57,8 +58,7 @@ export default function Header() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('userName');
+    ['token', 'userRole', 'userName', 'userEmail'].forEach(k => localStorage.removeItem(k));
     setIsLoggedIn(false);
     navigate('/');
   };
@@ -167,6 +167,7 @@ export default function Header() {
           </nav>
 
           <div className="header-right">
+            <CurrencyLanguageSwitcher />
             <button className="enquire-button" onClick={() => navigate('/enquiry')}>
               Enquire
             </button>
@@ -268,6 +269,9 @@ export default function Header() {
           ))}
 
           <div className="mobile-login-section">
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
+              <CurrencyLanguageSwitcher compact />
+            </div>
             <button className="mobile-enquire-button" onClick={() => navigate('/enquiry')}>Enquire</button>
             {isLoggedIn ? (
               <details className="mobile-dropdown user-mobile-dropdown">
