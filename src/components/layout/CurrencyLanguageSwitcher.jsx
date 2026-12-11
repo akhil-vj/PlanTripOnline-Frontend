@@ -25,7 +25,7 @@ export default function CurrencyLanguageSwitcher({ compact = false }) {
 
   return (
     <div className={`pt-switcher-group${compact ? ' pt-switcher-compact' : ''}`} ref={containerRef}>
-      <div className="pt-switcher-item">
+      {/* <div className="pt-switcher-item">
         <button
           type="button"
           className="pt-switcher-btn"
@@ -105,7 +105,7 @@ export default function CurrencyLanguageSwitcher({ compact = false }) {
             )}
           </div>
         )}
-      </div>
+      </div> */}
     </div>
   );
 }
