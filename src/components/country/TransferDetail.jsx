@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useOutletContext, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { publicPost } from '../../config/api';
+import { normaliseTrf, useFreshDetailItem } from '../../hooks/useCountryData';
 
 const COUNTRY_CODES = ['+91','+1','+44','+61','+65','+60','+66','+971','+81','+49'];
 const VEHICLE_PRICES = { Sedan: 0, SUV: 15, Van: 25, Minibus: 40 };
@@ -60,7 +61,13 @@ export default function TransferDetail() {
   const loc            = useLocation();
   const navigate       = useNavigate();
 
-  const raw = loc.state?.transfer || (data.transfers || []).find(t => t.id === transferSlug);
+  const contextTransfer = (data.transfers || []).find(t => t.id === transferSlug);
+  const raw = useFreshDetailItem(
+    transferSlug ? `/api/transfers/${transferSlug}` : null,
+    transferSlug,
+    contextTransfer || loc.state?.transfer,
+    normaliseTrf
+  );
 
   /* personal */
   const [fullName,    setFullName]    = useState('');

@@ -70,37 +70,53 @@ export default function HotelDetail() {
   const { country, hotelSlug } = useParams();
   const navigate = useNavigate();
 
-  /* ── 1. Try to find hotel in static context data ── */
-  const staticHotel = (data?.hotels || []).find(h => h.slug === hotelSlug);
+  /* ── 1. Try to find hotel in context data for instant render ── */
+  const staticHotel = (data?.hotels || []).find(h => h.slug === hotelSlug || h.id === hotelSlug);
 
-  /* ── 2. If not found, fetch from API ── */
-  const [hotel, setHotel] = useState(staticHotel || null);
-  const [loading, setLoading] = useState(!staticHotel);
-  const [fetchError, setFetchError] = useState(null);
+  /* ── 2. Always revalidate latest hotel details from API ── */
+  const [liveState, setLiveState] = useState(null);
+  const [errorState, setErrorState] = useState(null);
 
   useEffect(() => {
-    if (staticHotel) return; // already found
     let cancelled = false;
-    setLoading(true);
-    setFetchError(null);
-    (async () => {
+
+    async function fetchHotel() {
       try {
         // Try slug endpoint first, fall back to query param
-        let res = await apiFetch(`/api/hotels/${hotelSlug}`);
+        let res = await apiFetch(`/api/hotels/${hotelSlug}`, { cache: 'no-store' });
         if (!res.ok) {
-          res = await apiFetch(`/api/hotels?slug=${hotelSlug}`);
+          res = await apiFetch(`/api/hotels?slug=${hotelSlug}`, { cache: 'no-store' });
         }
         if (!res.ok) throw new Error(`Hotel not found (${res.status})`);
         const json = await res.json();
-        if (!cancelled) setHotel(Array.isArray(json) ? json[0] : json);
+        const item = Array.isArray(json) ? json[0] : json;
+        if (!cancelled && item) {
+          setLiveState({ slug: hotelSlug, item });
+          setErrorState(null);
+        }
       } catch (err) {
-        if (!cancelled) setFetchError(err.message);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setErrorState({ slug: hotelSlug, message: err.message });
       }
-    })();
-    return () => { cancelled = true; };
-  }, [hotelSlug, staticHotel]);
+    }
+
+    fetchHotel();
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchHotel();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [hotelSlug]);
+
+  const hotel = (liveState?.slug === hotelSlug ? liveState.item : null) || staticHotel || null;
+  const fetchError = !hotel && errorState?.slug === hotelSlug ? errorState.message : null;
+  const loading = !hotel && !fetchError;
 
   /* ── Booking form state ── */
   const [checkIn,   setCheckIn]  = useState('');

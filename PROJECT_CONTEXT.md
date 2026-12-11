@@ -4,7 +4,7 @@
 > **Repository:** `e:\Eurasia Holidays\plantrip\PlanTripOnline-Frontend`  
 > **Runtime Target:** React 19.2.8 | Vite 8.3.0 | React Router DOM 7.18.4  
 > **Backend Integration:** Laravel REST API (`https://backend.plantriponline.com`)  
-> **Document Last Updated:** November 2026 (Updated post-commits `8ad9ef1`, `45f4c94`, `14cfe95`, `c80cfdb`, `fc09183`, `bf6cc9c`)  
+> **Document Last Updated:** December 2026 (Updated post-commits `8ad9ef1`, `45f4c94`, `14cfe95`, `c80cfdb`, `fc09183`, `bf6cc9c`, `3b63cb5`, `a3ebae3`, `19692ea`)  
 > **Verification Level:** 100% verified against live source code implementation  
 
 ---
@@ -90,22 +90,24 @@ PlanTripOnline-Frontend/
 │   ├── App.css                         # Global CSS helper classes
 │   ├── App.jsx                         # Master routing table & route protection guards
 │   ├── index.css                       # CSS reset, typography, and base layout rules
-│   ├── main.jsx                        # React root bootstrap with HelmetProvider & BrowserRouter
+│   ├── main.jsx                        # React root bootstrap with HelmetProvider, BrowserRouter, LanguageProvider & CurrencyProvider
 │   ├── assets/                         # Bundled media assets (hero.png, react.svg, vite.svg)
 │   ├── components/                     # Component library
-│   │   ├── ProtectedRoute.jsx          # Route guard handling role-based redirects (admin vs user)
+│   │   ├── ProtectedRoute.jsx          # Route guard handling role-based redirects & intended route state
 │   │   ├── ScrollToTop.jsx             # Window scroll reset on route navigation
 │   │   ├── admin/                      # Admin operations console components
 │   │   │   ├── AdminOverview.jsx       # Operational metrics dashboard with 7-day revenue chart
 │   │   │   ├── AdminProfileSettings.jsx# Name update and password modification form
 │   │   │   ├── BookingsList.jsx        # Bookings table with filter, search, slide-out details & status update
+│   │   │   ├── CurrencySettings.jsx    # Admin exchange rates editor & live currency conversion preview
 │   │   │   ├── EnquiriesList.jsx       # Customer inquiries management with status workflow & notes
 │   │   │   ├── PromoCodesList.jsx      # Promo code CRUD manager (% or fixed discounts, limits, expiry)
 │   │   │   ├── UsersList.jsx           # Registered users list with role toggle, search, edit & delete
 │   │   │   └── content/                # Content catalog and CMS modules
-│   │   │       ├── ContentShared.jsx   # Shared UI components (CountrySelect, ImageUpload, SlidePanel, etc.)
+│   │   │       ├── ContentShared.jsx   # Shared UI components (CountrySelect, CurrencySelect, ImageUpload, SlidePanel, etc.)
 │   │   │       ├── CountriesManager.jsx# Country management CRUD with flag, currency, descriptions
-│   │   │       ├── DayToursManager.jsx # Day tours CRUD, destination tagging, and CSV bulk import
+│   │   │       ├── CurrencySelect.jsx  # Priority + secondary currency dropdown for catalog pricing forms
+│   │   │       ├── DayToursManager.jsx # Day tours CRUD, currency selector, destination tagging & CSV import
 │   │   │       ├── DestinationsManager.jsx # Two-level country-to-destination hierarchy manager
 │   │   │       ├── HomePageManager.jsx # Live visual homepage curation (Hero, Carousel, Trending tours)
 │   │   │       ├── HotelsManager.jsx   # Hotel inventory CRUD, destination tagging, and CSV bulk import
@@ -131,11 +133,17 @@ PlanTripOnline-Frontend/
 │   │   │   ├── PackagesGrid.jsx        # Country exploration cards and action triggers
 │   │   │   └── ToursGrid.jsx           # Featured trending day tours grid (curated dynamically)
 │   │   └── layout/                     # Master layout scaffolding
+│   │       ├── CurrencyLanguageSwitcher.jsx # Unified header/checkout dropdown switching currency & language
 │   │       ├── Footer.jsx              # Multi-column footer with office maps and corporate info
 │   │       ├── Header.jsx              # Responsive desktop/mobile navbar with auth & country context
 │   │       └── Layout.jsx              # Frame rendering Header, Outlet, and Footer
 │   ├── config/
 │   │   └── api.js                      # Centralized API layer (adminFetch, publicPost, 401 interceptor)
+│   ├── context/                        # Global React contexts
+│   │   ├── CurrencyContext.jsx         # 9-currency rates, parsing, conversion & formatting provider
+│   │   └── LanguageContext.jsx         # 13-language i18n provider with RTL document dir switching
+│   ├── i18n/
+│   │   └── translations.js             # Static translation dictionaries for 13 supported languages
 │   ├── data/                           # Seed & fallback static datasets
 │   │   ├── constants.js                # Legacy script (unreferenced)
 │   │   ├── global.js                   # Corporate identity, offices, social links, currency formatter
@@ -243,7 +251,7 @@ Additionally, [`CountryLayout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanT
 | `/enquiry` | [`EnquiryPage`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/EnquiryPage.jsx) | None | Public | Comprehensive bespoke travel inquiry form. Submits payload to live backend endpoint `POST /api/enquiries` and presents a full-screen confirmation overlay. |
 | `/plan-trip` | [`PlanTripPage`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/PlanTripPage.jsx) | None | Public | 4-tab tour/destination review page (Overview, Inclusions, Itinerary, Reviews). Dispatches to `/book-trip`. |
 | `/destination-tours` | [`DestinationToursPage`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/DestinationToursPage.jsx) | None | Public | Lists all day tours for a selected destination name. Dispatches to `/plan-trip`. |
-| `/book-trip` | [`BookingPage`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/BookingPage.jsx) | None | Public | 3-step checkout engine: passenger details, live promo validation against `/api/promo-codes/validate`, simulated payment, and live submission to `POST /api/bookings`. Generates real server booking reference. |
+| `/book-trip` | [`BookingPage`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/BookingPage.jsx) | None | Protected (`<ProtectedRoute>`) | 3-step checkout engine: passenger details, multi-currency pricing conversion, live promo validation, simulated payment, and live submission to `POST /api/bookings`. Generates real server booking reference. |
 | `/admin-dashboard` | [`AdminDashboard`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/AdminDashboard.jsx) | Protected | `adminOnly` | Operations Overview displaying live KPI statistics (`/api/admin/dashboard/stats`), 7-day revenue bar chart, and recent bookings. |
 | `/admin-dashboard/home-page` | [`HomePageManager`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HomePageManager.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Live visual homepage curation manager for Hero country tags, Carousel cards, and Trending tours. |
 | `/admin-dashboard/bookings` | [`BookingsList`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/BookingsList.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Paginated bookings management with search, status filters, slide-out details panel, inline status changes, and deletion. |
@@ -257,6 +265,7 @@ Additionally, [`CountryLayout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanT
 | `/admin-dashboard/destinations` | [`DestinationsManager`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DestinationsManager.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Two-level destination manager: Country cards grid $\rightarrow$ sub-destination listings per country with highlights and imagery. |
 | `/admin-dashboard/countries` | [`CountriesManager`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/CountriesManager.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Country records manager with currency symbols, flag emojis, descriptions, and cache invalidation. |
 | `/admin-dashboard/reviews` | [`ReviewsManager`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ReviewsManager.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Customer reviews moderation console with quick approve, reject, detail review, admin notes, and deletion. |
+| `/admin-dashboard/settings` | [`CurrencySettings`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/CurrencySettings.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Admin Currency & Rates manager to edit/reset USD-based exchange rates and test live conversion previews. |
 | `/admin-dashboard/profile` | [`AdminProfileSettings`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/AdminProfileSettings.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Admin profile settings for updating display name and changing account password. |
 | `/user-dashboard/*` | [`UserDashboard`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/UserDashboard.jsx) | Protected | `userOnly` | Traveler personal dashboard shell. |
 | `/:country` | [`CountryPage`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/country/CountryPage.jsx) | `<Layout>` > `<CountryLayout>` | Public | Dynamic country landing page displaying hero, top destinations, featured tours, and packages. |
@@ -351,6 +360,14 @@ Additionally, [`CountryLayout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanT
     - **CSV Bulk Import:** Client-side CSV parsing enabling bulk creation of day tours, packages, hotels, and transfers in seconds.
     - Image Upload component supporting both URL paste and file upload to `/api/admin/upload` with automatic fallback advice if the server endpoint is unconfigured.
   - **Customer Reviews Moderation:** Star ratings, customer feedback review, one-click Approve/Reject, and deletion via `GET/PUT/DELETE /api/admin/reviews`.
+  - **Currency & Exchange Rates Settings (`/admin-dashboard/settings`):** `CurrencySettings.jsx` manages USD-based exchange rates for 9 currencies (`USD`, `INR`, `MYR`, `THB`, `EUR`, `GBP`, `SGD`, `AED`, `AUD`) with live conversion preview and reset-to-default controls (currently persisted in `localStorage`; backend endpoints `GET /api/currency-rates`, `PUT /api/admin/currency-rates`, and `POST /api/admin/currency-rates/reset` are implemented in `plantrip-backend-laravel`).
+
+### 8. Multi-Currency & Internationalization (i18n) Subsystem
+- **Multi-Currency (`CurrencyContext.jsx`, `CurrencyLanguageSwitcher.jsx`, `CurrencySelect.jsx`):**
+  - Supports 9 currencies (priority: `USD`, `INR`, `MYR`, `THB`; additional: `EUR`, `GBP`, `SGD`, `AED`, `AUD`), parsing raw/prefixed strings (`parsePriceValue`), converting via USD base rates (`convertCurrencyAmount`), and formatting symbols (`formatCurrencyAmount`).
+  - Admin catalog managers (`DayToursManager`, `HotelsManager`, `TourPackagesManager`, `TransfersManager`) allow choosing each item's base `currency`; public listings, detail views, and `BookingPage.jsx` automatically convert to the visitor's selected currency.
+- **Custom React i18n (`LanguageContext.jsx`, `src/i18n/translations.js`):**
+  - Supports 13 languages (`en`, `hi`, `ms`, `th`, `ta`, `ar`, `zh-CN`, `ja`, `ko`, `fr`, `de`, `es`, `ru`) with automatic `<html lang>` and RTL `dir` updates for Arabic (`ar`), replacing the earlier Google Translate script.
 
 ---
 
@@ -406,19 +423,19 @@ Communication with the backend (`https://backend.plantriponline.com`) is handled
 | `PUT /api/admin/destinations/:id` | [`DestinationsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DestinationsManager.jsx) | Bearer Token | `{ ...destFields }` | Updates destination record. |
 | `DELETE /api/admin/destinations/:id` | [`DestinationsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DestinationsManager.jsx) | Bearer Token | None | Deletes destination record. |
 | `GET /api/admin/day-tours` | [`DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | Bearer Token | Query: `per_page` | Lists day tours for admin management. |
-| `POST /api/admin/day-tours` | [`DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | Bearer Token | `{ title, slug, location, price, child_price, duration, badge, description, image, country_id, destination_id, is_active, is_featured, features[], inclusions[], exclusions[], itinerary[{time,desc}], addons[{id,label,price}], rating, reviews_count }` | Creates day tour (single or via CSV import). |
+| `POST /api/admin/day-tours` | [`DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | Bearer Token | `{ title, slug, location, currency, price, child_price, duration, badge, description, image, country_id, destination_id, is_active, is_featured, features[], inclusions[], exclusions[], itinerary[{time,desc}], addons[{id,label,price}], rating, reviews_count }` | Creates day tour (single or via CSV import). |
 | `PUT /api/admin/day-tours/:id` | [`DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | Bearer Token | `{ ...tourFields }` | Updates day tour record. |
 | `DELETE /api/admin/day-tours/:id` | [`DayToursManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DayToursManager.jsx) | Bearer Token | None | Deletes day tour record. |
 | `GET /api/admin/tour-packages` | [`TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | Bearer Token | Query: `per_page` | Lists tour packages. |
-| `POST /api/admin/tour-packages` | [`TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | Bearer Token | `{ title, subtitle, slug, badge, price, child_price, duration, duration_days, duration_nights, image, description, terms, includes[], highlights[], inclusions[], exclusions[], itinerary[{day,title,desc}], country_id, destination_id, is_active, is_featured }` | Creates package (single or via CSV import). |
+| `POST /api/admin/tour-packages` | [`TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | Bearer Token | `{ title, subtitle, slug, badge, currency, price, child_price, duration, duration_days, duration_nights, image, description, terms, includes[], highlights[], inclusions[], exclusions[], itinerary[{day,title,desc}], country_id, destination_id, is_active, is_featured }` | Creates package (single or via CSV import). |
 | `PUT /api/admin/tour-packages/:id` | [`TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | Bearer Token | `{ ...pkgFields }` | Updates package record. |
 | `DELETE /api/admin/tour-packages/:id` | [`TourPackagesManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TourPackagesManager.jsx) | Bearer Token | None | Deletes package record. |
 | `GET /api/admin/hotels` | [`HotelsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HotelsManager.jsx) | Bearer Token | Query: `per_page` | Lists hotels for CMS. |
-| `POST /api/admin/hotels` | [`HotelsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HotelsManager.jsx) | Bearer Token | `{ title, slug, destination, location, category, stars, price, image, badge, amenities, description, country_id, destination_id, is_active, is_featured }` | Creates hotel (single or via CSV import). |
+| `POST /api/admin/hotels` | [`HotelsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HotelsManager.jsx) | Bearer Token | `{ title, slug, destination, location, category, stars, currency, price, image, badge, amenities, description, country_id, destination_id, is_active, is_featured }` | Creates hotel (single or via CSV import). |
 | `PUT /api/admin/hotels/:id` | [`HotelsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HotelsManager.jsx) | Bearer Token | `{ ...hotelFields }` | Updates hotel record. |
 | `DELETE /api/admin/hotels/:id` | [`HotelsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/HotelsManager.jsx) | Bearer Token | None | Deletes hotel record. |
 | `GET /api/admin/transfers` | [`TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | Bearer Token | Query: `per_page` | Lists ground transfers. |
-| `POST /api/admin/transfers` | [`TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | Bearer Token | `{ title, slug, from_location, to_location, duration, price, child_price, vehicles[], vehicle_options[{name,capacity,extra_price}], features[], pickup_points[], image, description, country_id, destination_id, is_active, is_featured }` | Creates transfer route (single or via CSV import). |
+| `POST /api/admin/transfers` | [`TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | Bearer Token | `{ title, slug, from_location, to_location, duration, currency, price, child_price, vehicles[], vehicle_options[{name,capacity,extra_price}], features[], pickup_points[], image, description, country_id, destination_id, is_active, is_featured }` | Creates transfer route (single or via CSV import). |
 | `PUT /api/admin/transfers/:id` | [`TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | Bearer Token | `{ ...transferFields }` | Updates transfer route. |
 | `DELETE /api/admin/transfers/:id` | [`TransfersManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/TransfersManager.jsx) | Bearer Token | None | Deletes transfer route. |
 | `GET /api/admin/reviews` | [`ReviewsManager.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ReviewsManager.jsx) | Bearer Token | Query: `status`, `search` | Lists customer reviews. |
@@ -442,6 +459,8 @@ Communication with the backend (`https://backend.plantriponline.com`) is handled
 | `Footer` | [`src/components/layout/Footer.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/layout/Footer.jsx) | Mountain-ridge SVG banner, legal navigation links, social icons, and embedded Google Maps for Thailand, Malaysia, and India offices. |
 | `Layout` | [`src/components/layout/Layout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/layout/Layout.jsx) | Structural layout shell nesting Header, `<Outlet />`, and Footer. |
 | `CountryLayout` | [`src/components/country/CountryLayout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/country/CountryLayout.jsx) | Dynamic country context loader incorporating `APP_ROUTES` safety set, animated loading spinner, and fallback error banner. |
+| `CurrencyLanguageSwitcher` | [`src/components/layout/CurrencyLanguageSwitcher.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/layout/CurrencyLanguageSwitcher.jsx) | Tabbed header/checkout popover switching active display currency and UI language. |
+| `CurrencySelect` | [`src/components/admin/content/CurrencySelect.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/content/CurrencySelect.jsx) | Grouped priority/secondary currency `<select>` used in admin catalog forms. |
 | `CountrySelect` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Cached country dropdown select populated once per browser session via `useCountries()`. |
 | `DestinationSelect` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Dependent destination dropdown filtered dynamically by selected `countryId`. |
 | `CountryFilterBar` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Search text input + country filter select pill bar + reload button for catalog tables. |
@@ -531,10 +550,11 @@ sequenceDiagram
 ### 3. Pricing Calculation Rules
 
 #### In [`BookingPage.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/BookingPage.jsx):
-$$\text{Subtotal} = (\text{Adults} \times 120) + (\text{Children} \times 70)$$
-$$\text{Discount} = \text{promoDiscount} \quad (\text{derived from live validation or static fallback})$$
-$$\text{Taxes} = \text{round}\Big((\text{Subtotal} - \text{Discount}) \times 0.05\Big)$$
-$$\text{Total} = \max(0, \, \text{Subtotal} - \text{Discount} + \text{Taxes})$$
+$$\text{AdultRate} = \text{convert}(\text{rawAdult}, \, \text{sourceCurrency}, \, \text{currency}), \quad \text{ChildRate} = \text{convert}(\text{rawChild}, \, \text{sourceCurrency}, \, \text{currency})$$
+$$\text{Subtotal} = (\text{Adults} \times \text{AdultRate}) + (\text{Children} \times \text{ChildRate})$$
+$$\text{Discount} = \text{convert}(\text{promoDiscount}, \, \text{USD}, \, \text{currency}) \quad (\text{when promo applied})$$
+$$\text{Taxes} = \max(0, \, \text{Subtotal} - \text{Discount}) \times 0.05 \quad (\text{rounded to 2 decimals})$$
+$$\text{Total} = \max(0, \, \text{Subtotal} - \text{Discount} + \text{Taxes}) \quad (\text{submitted with user's } \text{currency})$$
 
 #### In [`TransferDetail.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/country/TransferDetail.jsx):
 $$\text{Vehicle Extra} = \text{vehicle\_options[selected].extra\_price} \quad (\text{from DB, formerly hardcoded per tier})$$
@@ -591,6 +611,18 @@ Thorough code difference review confirms that between commits `159932f` and `fc0
 - **`TransfersManager.jsx`** — `vehicles` field replaced with structured `vehicle_options [{name, capacity, extra_price}]` repeater. Added `child_price`, `features`, `pickup_points`, and `is_featured`. CSV import extended.
 - **`useCountryData.js`** — normalisers updated to map all new backend fields (`child_price`, `inclusions`, `exclusions`, `addons`, `vehicle_options`, `features`, `pickup_points`) to camelCase frontend shape.
 - **`TransferDetail.jsx`**, **`PackageDetail.jsx`**, **`TourDetail.jsx`** — updated to consume and render new fields: Inclusions/Exclusions tabs, Itinerary tab, addons selector, vehicle options with surcharge, pick-up points, and child pricing.
+
+### 7. Commits `3b63cb5`, `a3ebae3`, `19692ea` — *currency and language* / *language update* (Dec 9 2026)
+- **Multi-Currency System (`CurrencyContext.jsx`, `CurrencyLanguageSwitcher.jsx`, `CurrencySettings.jsx`, `CurrencySelect.jsx`):**
+  - Added 9-currency support (`USD`, `INR`, `MYR`, `THB`, `EUR`, `GBP`, `SGD`, `AED`, `AUD`) with USD-based rates, conversion helpers, and local persistence (`plantrip_currency_rates_v1`, `plantrip_user_currency_v1`).
+  - Added Admin `Currency & Rates` panel (`/admin-dashboard/settings`) and per-item `currency` selection in `DayToursManager`, `HotelsManager`, `TourPackagesManager`, and `TransfersManager`.
+  - Updated public country listings, detail views, `DestinationCarousel`, `ToursGrid`, and `BookingPage` to convert and display prices in the selected currency (`BookingPage` passes selected `currency` to `POST /api/bookings`).
+- **Booking Auth Guard (`App.jsx`, `ProtectedRoute.jsx`, `LoginPage.jsx`, `PackageDetail.jsx`, `TourDetail.jsx`, `TransferDetail.jsx`, `homepageService.js`):**
+  - Wrapped `/book-trip` in `<ProtectedRoute>` and gated detail-page booking actions on authentication token presence, redirecting back via `location.state.from` after login.
+  - Guarded admin catalog fetches in `homepageService.js` behind token presence and prevented `api.js` `handle401()` from redirecting on public pages.
+- **Custom React i18n (`LanguageContext.jsx`, `src/i18n/translations.js`):**
+  - Replaced Google Translate widget with 13-language translation dictionaries (`en`, `hi`, `ms`, `th`, `ta`, `ar`, `zh-CN`, `ja`, `ko`, `fr`, `de`, `es`, `ru`) and RTL `dir` support.
+  - Applied `t(...)` translations across `Header`, `Footer`, `Hero`, `DestinationCarousel`, `PackagesGrid`, `ToursGrid`, `CurrencyLanguageSwitcher`, `BookingPage`, `DayTours`, `Hotels`, `TourPackages`, `PackageDetail`, and `TourDetail`.
 
 ---
 
@@ -655,6 +687,8 @@ Thorough code difference review confirms that between commits `159932f` and `fc0
 | **Admin Countries Manager** | ✅ 100% Production Ready | Live API (`/api/admin/countries`) | Country CRUD with flags, currency symbols, descriptions. |
 | **Admin Reviews Manager** | ✅ 100% Production Ready | Live API (`/api/admin/reviews`) | Customer reviews moderation (Approve, Reject, Delete). |
 | **Admin Profile Settings** | ✅ 100% Production Ready | Live API (`/api/admin/profile/*`) | Display name update, password modification. |
+| **Admin Currency & Rates** | ⚠️ Client-Only Storage | `localStorage` (`CurrencySettings.jsx`) | Backend endpoints (`/api/currency-rates`, `/api/admin/currency-rates`) are implemented in Laravel; frontend sync wiring pending. |
+| **Multi-Currency & i18n** | ✅ Implemented | `CurrencyContext` + `LanguageContext` | 9 currencies + 13 languages persisted in `localStorage`. |
 | **Admin Homepage Manager** | ✅ 100% Production Ready | Live API + localStorage (`homepageService`)| Visual toggle and reorder for hero, carousel, and tours. |
 | **User Dashboard** | ⚠️ Partial Shell | Static / Mock | Shows trip count placeholders. Sub-routes not yet built. |
 | **Informational Pages** | ⚠️ Coming Soon Stubs | Static | `AboutPage`, `ContactPage`, `FaqPage`, `PrivacyPage`, `TermsPage`, `CookiesPage`. |
@@ -676,6 +710,10 @@ Thorough code difference review confirms that between commits `159932f` and `fc0
 
 ### 4. Informational Static Pages
 - **Issue:** Pages for `AboutPage`, `ContactPage`, `FaqPage`, `PrivacyPage`, `TermsPage`, and `CookiesPage` currently display "Coming Soon" placeholder messages and should be populated with actual corporate copy.
+
+### 5. Frontend-Backend Currency & Auth Wiring Follow-Ups
+- **Exchange Rate Sync:** [`CurrencyContext.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/context/CurrencyContext.jsx) and [`CurrencySettings.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/CurrencySettings.jsx) currently store exchange rates only in `localStorage` and are not yet wired to `GET /api/currency-rates` / `PUT /api/admin/currency-rates` / `POST /api/admin/currency-rates/reset`.
+- **Booking Token & Offline Transfer Currency:** [`BookingPage.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/pages/BookingPage.jsx#L160) submits `/api/bookings` via `publicPost` (which does not send the `Authorization: Bearer` header, leaving `user_id` unset even though `/book-trip` requires login), [`TransferDetail.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/country/TransferDetail.jsx#L168) offline booking hardcodes `currency: 'USD'`, and [`BookingsList.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/BookingsList.jsx#L119-L122) still renders `$` instead of `booking.currency`.
 
 ---
 
@@ -744,4 +782,10 @@ npm run preview
 | [`src/components/country/TransferDetail.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/country/TransferDetail.jsx) | `TransferDetail` | Transfer booking engine with vehicle fleet, live promo check, and instant booking submission. |
 | [`src/pages/BookingPage.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/BookingPage.jsx) | `BookingPage` | 3-step checkout engine connected to live `/api/promo-codes/validate` and `POST /api/bookings`. |
 | [`src/pages/EnquiryPage.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/EnquiryPage.jsx) | `EnquiryPage` | Bespoke trip inquiry form submitting to `POST /api/enquiries` with full-screen success overlay. |
+| [`src/context/CurrencyContext.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/context/CurrencyContext.jsx) | `CurrencyProvider`, `useCurrency` | 9-currency exchange rates, price parsing, conversion, and formatting helpers. |
+| [`src/context/LanguageContext.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/context/LanguageContext.jsx) | `LanguageProvider`, `useLanguage` | 13-language translation provider (`t()`) and automatic HTML `lang`/`dir` sync. |
+| [`src/i18n/translations.js`](file:///d:/eurasia/PlanTripOnline-Frontend/src/i18n/translations.js) | `LANGUAGES`, `TRANSLATIONS` | Static i18n dictionaries covering 13 languages including RTL Arabic. |
+| [`src/components/layout/CurrencyLanguageSwitcher.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/layout/CurrencyLanguageSwitcher.jsx) | `CurrencyLanguageSwitcher` | Header/checkout dropdown switching active currency and UI language. |
+| [`src/components/admin/CurrencySettings.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/CurrencySettings.jsx) | `CurrencySettings` | Admin panel for editing/resetting USD exchange rates with live preview. |
+| [`src/components/admin/content/CurrencySelect.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/content/CurrencySelect.jsx) | `CurrencySelect` | Currency selector component used across catalog item forms. |
 | [`src/pages/LoginPage.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/LoginPage.jsx) | `LoginPage` | Auth sign-in with interactive animated eye pupil, session expired notice, and role-based redirect. |

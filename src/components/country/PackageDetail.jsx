@@ -3,6 +3,7 @@ import { useOutletContext, useParams, useLocation, useNavigate } from 'react-rou
 import { Helmet } from 'react-helmet-async';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { normalisePkg, useFreshDetailItem } from '../../hooks/useCountryData';
 
 /* ── Child Age Popup ───────────────────────────────── */
 function ChildAgePopup({ onAdd, onClose }) {
@@ -80,8 +81,13 @@ export default function PackageDetail() {
   const { formatPrice } = useCurrency();
   const { t } = useLanguage();
 
-  const rawPkg = location.state?.pkg
-    || (data.tourPackages || []).find(p => p.id === packageSlug);
+  const contextPkg = (data.tourPackages || []).find(p => p.id === packageSlug);
+  const rawPkg = useFreshDetailItem(
+    packageSlug ? `/api/packages/${packageSlug}` : null,
+    packageSlug,
+    contextPkg || location.state?.pkg,
+    normalisePkg
+  );
   const pkg = enrichPkg(rawPkg);
 
   const [activeTab,   setActiveTab]   = useState('overview');

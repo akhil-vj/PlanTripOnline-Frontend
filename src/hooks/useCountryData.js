@@ -41,8 +41,8 @@ function normaliseCountry(raw) {
   };
 }
 
-function normaliseTours(arr) {
-  return arr.map(t => ({
+export function normaliseTour(t) {
+  return {
     id:          t.slug || t.id,
     title:       t.title,
     location:    t.location || '',
@@ -57,11 +57,16 @@ function normaliseTours(arr) {
     addons:      Array.isArray(t.addons)     && t.addons.length     ? t.addons     : undefined,
     rating:      t.rating || 0,
     reviews:     t.reviews_count ?? t.reviews ?? 0,
+    currency:    t.currency || 'USD',
     price:       t.price ? `$${t.price}` : '',
     childPrice:  t.child_price != null ? Number(t.child_price) : undefined,
     is_active:   t.is_active !== false,
     is_featured: !!t.is_featured,
-  }));
+  };
+}
+
+function normaliseTours(arr) {
+  return arr.map(normaliseTour);
 }
 
 function normaliseDests(arr) {
@@ -89,13 +94,14 @@ function normaliseHotels(arr) {
     badge:       h.badge || '',
     rating:      h.rating || 0,
     reviews:     h.reviews_count ? `${h.reviews_count}+ reviews` : (h.reviews || ''),
+    currency:    h.currency || 'USD',
     price:       h.price ? `$${h.price}` : '',
     amenities:   Array.isArray(h.amenities) ? h.amenities : [],
   }));
 }
 
-function normalisePkgs(arr) {
-  return arr.map(p => ({
+export function normalisePkg(p) {
+  return {
     id:          p.slug || p.id,
     title:       p.title,
     subtitle:    p.subtitle || '',
@@ -103,6 +109,7 @@ function normalisePkgs(arr) {
     image:       p.image || '',
     badge:       p.badge || '',
     duration:    p.duration || '',
+    currency:    p.currency || 'USD',
     price:       p.price ? `$${Number(p.price).toLocaleString()}` : '',
     childPrice:  p.child_price != null ? Number(p.child_price) : undefined,
     includes:    Array.isArray(p.includes) ? p.includes : [],
@@ -111,16 +118,21 @@ function normalisePkgs(arr) {
     exclusions:  Array.isArray(p.exclusions) && p.exclusions.length ? p.exclusions : undefined,
     itinerary:   Array.isArray(p.itinerary)  && p.itinerary.length  ? p.itinerary  : undefined,
     terms:       p.terms || '',
-  }));
+  };
 }
 
-function normaliseTrfs(arr) {
-  return arr.map(t => ({
+function normalisePkgs(arr) {
+  return arr.map(normalisePkg);
+}
+
+export function normaliseTrf(t) {
+  return {
     id:             t.slug || t.id,
     title:          t.title,
     from:           t.from_location || t.from || '',
     to:             t.to_location   || t.to   || '',
     duration:       t.duration || '',
+    currency:       t.currency || 'USD',
     price:          t.price ? `From $${t.price}` : '',
     childPrice:     t.child_price != null ? Number(t.child_price) : undefined,
     image:          t.image || '',
@@ -129,7 +141,51 @@ function normaliseTrfs(arr) {
     features:       Array.isArray(t.features) && t.features.length ? t.features : undefined,
     pickupPoints:   Array.isArray(t.pickup_points) && t.pickup_points.length ? t.pickup_points : undefined,
     description:    t.description || '',
-  }));
+  };
+}
+
+function normaliseTrfs(arr) {
+  return arr.map(normaliseTrf);
+}
+
+export function useFreshDetailItem(endpoint, slug, fallbackItem, normaliser) {
+  const [liveState, setLiveState] = useState(null);
+
+  useEffect(() => {
+    if (!endpoint || !slug) return;
+    let cancelled = false;
+
+    async function fetchLatest() {
+      try {
+        const res = await fetch(`${API_BASE_URL}${endpoint}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        const item = Array.isArray(json) ? json[0] : json;
+        if (item && !cancelled) {
+          setLiveState({ slug, item: normaliser ? normaliser(item) : item });
+        }
+      } catch {
+        // Silently keep context or route-state fallback if offline
+      }
+    }
+
+    fetchLatest();
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchLatest();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [endpoint, slug, normaliser]);
+
+  const liveItem = liveState?.slug === slug ? liveState.item : null;
+  return liveItem || fallbackItem;
 }
 
 export default function useCountryData(slug) {
@@ -140,22 +196,26 @@ export default function useCountryData(slug) {
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
-    setLoading(true); setError('');
 
-    async function load() {
+    async function load(silent = false) {
+      if (!silent) {
+        setLoading(true);
+        setError('');
+      }
       try {
+        const fetchOpts = { cache: 'no-store' };
         // 1️⃣ Try real API — GET /api/countries/{slug}
-        const res = await fetch(`${API_BASE_URL}/api/countries/${slug}`);
+        const res = await fetch(`${API_BASE_URL}/api/countries/${slug}`, fetchOpts);
         if (!res.ok) throw new Error(`API ${res.status}`);
         const raw = await res.json();
 
         // 2️⃣ Fetch sub-resources in parallel
         const [tours, dests, hotels, pkgs, trfs] = await Promise.all([
-          fetch(`${API_BASE_URL}/api/countries/${slug}/day-tours`).then(r => r.json()).catch(() => []),
-          fetch(`${API_BASE_URL}/api/countries/${slug}/destinations`).then(r => r.json()).catch(() => []),
-          fetch(`${API_BASE_URL}/api/countries/${slug}/hotels`).then(r => r.json()).catch(() => []),
-          fetch(`${API_BASE_URL}/api/countries/${slug}/tour-packages`).then(r => r.json()).catch(() => []),
-          fetch(`${API_BASE_URL}/api/countries/${slug}/transfers`).then(r => r.json()).catch(() => []),
+          fetch(`${API_BASE_URL}/api/countries/${slug}/day-tours`, fetchOpts).then(r => r.json()).catch(() => []),
+          fetch(`${API_BASE_URL}/api/countries/${slug}/destinations`, fetchOpts).then(r => r.json()).catch(() => []),
+          fetch(`${API_BASE_URL}/api/countries/${slug}/hotels`, fetchOpts).then(r => r.json()).catch(() => []),
+          fetch(`${API_BASE_URL}/api/countries/${slug}/tour-packages`, fetchOpts).then(r => r.json()).catch(() => []),
+          fetch(`${API_BASE_URL}/api/countries/${slug}/transfers`, fetchOpts).then(r => r.json()).catch(() => []),
         ]);
 
         if (!cancelled) {
@@ -169,21 +229,35 @@ export default function useCountryData(slug) {
           }));
         }
       } catch {
-        // 3️⃣ Fallback to static data
-        const fallback = STATIC_FALLBACKS[slug];
-        if (fallback && !cancelled) {
-          setData(fallback);
-          setError(''); // silent fallback — no user-visible error
-        } else if (!cancelled) {
-          setError(`Could not load data for "${slug}".`);
+        // 3️⃣ Fallback to static data (only overwrite if we don't already have live data)
+        if (!silent) {
+          const fallback = STATIC_FALLBACKS[slug];
+          if (fallback && !cancelled) {
+            setData(fallback);
+            setError(''); // silent fallback — no user-visible error
+          } else if (!cancelled) {
+            setError(`Could not load data for "${slug}".`);
+          }
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!silent && !cancelled) setLoading(false);
       }
     }
 
-    load();
-    return () => { cancelled = true; };
+    load(false);
+
+    // Silently refresh when user switches back from another tab (e.g., Admin Dashboard)
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        load(true);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [slug]);
 
   return { data, loading, error };
