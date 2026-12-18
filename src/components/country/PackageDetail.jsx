@@ -139,7 +139,7 @@ export default function PackageDetail() {
         image: pkg.image,
         price: pkg.basePrice,
         childPrice: pkg.childPrice,
-        currency: pkg.currency || 'USD',
+        currency: pkg.currency || data?.currency || 'USD',
         prefill: { firstName, lastName, nationality, adults, children, arrDate, depDate, email, whatsapp:`${wCode}${whatsapp}`, tel:`${tCode}${tel}`, arrFlight, arrAirport, depFlight, depAirport, roomType, hotelPref, note, total },
         paymentMethod: 'online',
       }
@@ -313,7 +313,7 @@ export default function PackageDetail() {
           <div className="pd-hero-stats">
             {pkg.duration && <div className="pd-hero-stat">⏱ {pkg.duration}</div>}
             {pkg.subtitle  && <div className="pd-hero-stat">📍 {pkg.subtitle}</div>}
-            <div className="pd-hero-stat price">Rate from <strong>&nbsp;{pkg.price}</strong> <small style={{color:'rgba(255,255,255,0.6)',fontWeight:400}}>/person</small></div>
+            <div className="pd-hero-stat price">{t('common.rateFrom')} <strong>&nbsp;{formatPrice(pkg.basePrice ?? pkg.price, pkg.currency || data?.currency || 'USD')}</strong> <small style={{color:'rgba(255,255,255,0.6)',fontWeight:400}}>{t('common.perPerson')}</small></div>
           </div>
         </div>
       </div>
@@ -423,8 +423,8 @@ export default function PackageDetail() {
         <div className="pd-sidebar">
           <div className="pd-rate-card">
             <div className="pd-rate-label">{t('common.rateFrom')}</div>
-            <div className="pd-rate-price">{formatPrice(pkg.basePrice ?? pkg.price, pkg.currency || 'USD')} <small>{t('common.perAdult')}</small></div>
-            <div className="pd-rate-child">{t('common.childUnder12')}: <span>{formatPrice(pkg.childPrice, pkg.currency || 'USD')}</span> {t('common.perChild')}</div>
+            <div className="pd-rate-price">{formatPrice(pkg.basePrice ?? pkg.price, pkg.currency || data?.currency || 'USD')} <small>{t('common.perAdult')}</small></div>
+            <div className="pd-rate-child">{t('common.childUnder12')}: <span>{formatPrice(pkg.childPrice, pkg.currency || data?.currency || 'USD')}</span> {t('common.perChild')}</div>
             <div className="pd-rate-features">
               {(pkg.includes || []).slice(0, 4).map((inc, i) => (
                 <div key={i} className="pd-rate-feature"><span>✓</span> {inc}</div>
@@ -472,8 +472,8 @@ export default function PackageDetail() {
                 </div>
               </div>
               <div className="pd-booking-header-price">
-                <div className="pb-price-big">{pkg.price} <small>/adult</small></div>
-                <div className="pb-child-price">Child: ${pkg.childPrice}</div>
+                <div className="pb-price-big">{formatPrice(pkg.basePrice ?? pkg.price, pkg.currency || data?.currency || 'USD')} <small>{t('common.perAdult')}</small></div>
+                <div className="pb-child-price">{t('common.childLabel')}: {formatPrice(pkg.childPrice, pkg.currency || data?.currency || 'USD')}</div>
               </div>
             </div>
 
@@ -638,9 +638,9 @@ export default function PackageDetail() {
 
                 {/* Price summary */}
                 <div className="pd-price-summary">
-                  <div className="pd-price-row"><span>Adult × {adults}</span><span>${adultTotal}</span></div>
-                  {kids.map((k, i) => <div className="pd-price-row" key={i}><span>Child ({k.age} yr)</span><span>${(pkg.basePrice * 0.7).toFixed(0)}</span></div>)}
-                  <div className="pd-price-row total"><span>Total</span><span style={{ color:'#f97316' }}>${total} USD</span></div>
+                  <div className="pd-price-row"><span>Adult × {adults}</span><span>{formatPrice(adultTotal, pkg.currency || data?.currency || 'USD')}</span></div>
+                  {kids.map((k, i) => <div className="pd-price-row" key={i}><span>Child ({k.age} yr)</span><span>{formatPrice(pkg.childPrice, pkg.currency || data?.currency || 'USD')}</span></div>)}
+                  <div className="pd-price-row total"><span>Total</span><span style={{ color:'#f97316' }}>{formatPrice(total, pkg.currency || data?.currency || 'USD')}</span></div>
                 </div>
 
                 <button type="submit" className="pd-confirm-btn">

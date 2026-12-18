@@ -59,7 +59,6 @@ export default function Hotels() {
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState('2');
-  const [favs, setFavs] = useState([]);
 
   const categories = [...new Set(hotels.map(h => h.category).filter(Boolean))];
 
@@ -73,9 +72,6 @@ export default function Hotels() {
       h.amenities?.some(a => a.toLowerCase().includes(q));
     return catMatch && searchMatch;
   });
-
-  const toggleFav = (id) =>
-    setFavs(f => (f.includes(id) ? f.filter(x => x !== id) : [...f, id]));
 
   const scrollToGrid = () =>
     gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -318,12 +314,6 @@ export default function Hotels() {
                 <div className="ht-card-img">
                   <img src={hotel.image} alt={hotel.title} loading="lazy" />
                   {hotel.badge && <span className={`ht-badge ${badgeTone(hotel.badge)}`}>{hotel.badge}</span>}
-                  <button type="button"
-                    className={`ht-heart${favs.includes(hotel.id) ? ' on' : ''}`}
-                    aria-label="Save hotel" aria-pressed={favs.includes(hotel.id)}
-                    onClick={() => toggleFav(hotel.id)}>
-                    <Icon name="heart" size={20} fill={favs.includes(hotel.id) ? 'currentColor' : 'none'} />
-                  </button>
                   {hotel.rating && (
                     <span className="ht-rating">
                       <Icon name="star" size={14} fill="currentColor" sw={0} />
@@ -343,7 +333,7 @@ export default function Hotels() {
                   <div className="ht-card-footer">
                     <div>
                       <div className="ht-price-label">Starting from</div>
-                      <div className="ht-price">{formatPrice(hotel.price, hotel.currency || 'USD')} <small>{t('common.perNight')}</small></div>
+                      <div className="ht-price">{formatPrice(hotel.price, hotel.currency || data?.currency || 'USD')} <small>{t('common.perNight')}</small></div>
                     </div>
                     <Link to="/enquiry" className="ht-enquire">Enquire <Icon name="arrow" size={16} sw={2.4} /></Link>
                   </div>

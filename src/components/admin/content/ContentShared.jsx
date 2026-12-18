@@ -57,7 +57,11 @@ export function CountrySelect({ value, onChange, required = true }) {
   return (
     <select
       value={value}
-      onChange={e => onChange(e.target.value)}
+      onChange={e => {
+        const val = e.target.value;
+        const selected = countries.find(c => String(c.id) === String(val));
+        onChange(val, selected);
+      }}
       required={required}
       style={{
         width: '100%', padding: '9px 12px', border: '1.5px solid #e2e8f0', borderRadius: 10,
@@ -125,7 +129,11 @@ export function DestinationSelect({ countryId, value, onChange, required = false
   return (
     <select
       value={value}
-      onChange={e => onChange(e.target.value)}
+      onChange={e => {
+        const val = e.target.value;
+        const selected = countries.find(c => String(c.id) === String(val));
+        onChange(val, selected);
+      }}
       required={required}
       style={{
         width: '100%', padding: '9px 12px', border: '1.5px solid #e2e8f0', borderRadius: 10,

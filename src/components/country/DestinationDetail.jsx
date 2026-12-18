@@ -1,10 +1,12 @@
 import { useOutletContext, useParams, useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { useCurrency } from '../../context/CurrencyContext';
 
 export default function DestinationDetail() {
   const data = useOutletContext();
   const { destSlug } = useParams();
   const navigate = useNavigate();
+  const { formatPrice } = useCurrency();
 
   // Find the destination from country data
   const dest = (data.destinations || []).find(d => d.id === destSlug);
@@ -681,7 +683,7 @@ export default function DestinationDetail() {
                     {tour.features?.map((f, i) => <span key={i}>{f}</span>)}
                   </div>
                   <div className="dd-tour-footer">
-                    <div className="dd-tour-price">{tour.price} <small>/person</small></div>
+                    <div className="dd-tour-price">{formatPrice(tour.price, tour.currency || data?.currency || 'USD')} <small>/person</small></div>
                     <Link
                       to={`/${data.slug}/tours/${tour.id}`}
                       state={{ tour, country: data }}
@@ -729,7 +731,7 @@ export default function DestinationDetail() {
                       {hotel.amenities?.map((a, i) => <span key={i}>{a}</span>)}
                     </div>
                     <div className="dd-hotel-footer">
-                      <div className="dd-hotel-price">{hotel.price} <small>/night</small></div>
+                      <div className="dd-hotel-price">{formatPrice(hotel.price, hotel.currency || data?.currency || 'USD')} <small>/night</small></div>
                       <Link to="/enquiry" className="dd-enquire-btn">Enquire</Link>
                     </div>
                   </div>
@@ -770,10 +772,10 @@ export default function DestinationDetail() {
                     {pkg.includes?.map((inc, i) => <span key={i}>{inc}</span>)}
                   </div>
                   <div className="dd-pkg-footer">
-                    <div className="dd-pkg-price">{pkg.price} <small>/person</small></div>
+                    <div className="dd-pkg-price">{formatPrice(pkg.price, pkg.currency || data?.currency || 'USD')} <small>/person</small></div>
                     <Link
                       to="/book-trip"
-                      state={{ destination: pkg.title, country: data.name, image: pkg.image, price: pkg.price }}
+                      state={{ destination: pkg.title, country: data.name, image: pkg.image, price: pkg.price, currency: pkg.currency || data?.currency || 'USD' }}
                       className="dd-pkg-btn"
                     >
                       Book

@@ -11,6 +11,7 @@
  */
 import { useState, useEffect } from 'react';
 import { API_BASE_URL } from '../config/api';
+import { getCountryDefaultCurrency } from '../context/CurrencyContext';
 
 // ── Static fallback imports ──────────────────────────────────────────────────
 import { thailandData }  from '../data/thailand';
@@ -22,26 +23,27 @@ const STATIC_FALLBACKS = {
 };
 
 function normaliseCountry(raw) {
+  const countryCurrency = raw.currency || getCountryDefaultCurrency(raw.name || raw.slug);
   // Map API response fields to the shape the frontend components expect
   return {
     id:          raw.id,
     name:        raw.name,
     slug:        raw.slug,
     flag:        raw.flag        || '🌍',
-    currency:    raw.currency    || 'USD',
+    currency:    countryCurrency,
     heroImage:   raw.hero_image  || raw.heroImage || '',
     heroTitle:   raw.hero_title  || raw.heroTitle || raw.name,
     tagline:     raw.tagline     || '',
     description: raw.description || '',
-    dayTours:    normaliseTours(raw.day_tours    || raw.dayTours    || []),
+    dayTours:    normaliseTours(raw.day_tours    || raw.dayTours    || [], countryCurrency),
     destinations:normaliseDests(raw.destinations || []),
-    hotels:      normaliseHotels(raw.hotels      || []),
-    tourPackages:normalisePkgs(raw.tour_packages || raw.tourPackages|| []),
-    transfers:   normaliseTrfs(raw.transfers     || []),
+    hotels:      normaliseHotels(raw.hotels      || [], countryCurrency),
+    tourPackages:normalisePkgs(raw.tour_packages || raw.tourPackages|| [], countryCurrency),
+    transfers:   normaliseTrfs(raw.transfers     || [], countryCurrency),
   };
 }
 
-function normaliseTours(arr) {
+function normaliseTours(arr, countryCurrency = 'USD') {
   return arr.map(t => ({
     id:          t.slug || t.id,
     title:       t.title,
@@ -57,7 +59,8 @@ function normaliseTours(arr) {
     addons:      Array.isArray(t.addons)     && t.addons.length     ? t.addons     : undefined,
     rating:      t.rating || 0,
     reviews:     t.reviews_count ?? t.reviews ?? 0,
-    price:       t.price ? `$${t.price}` : '',
+    price:       t.price != null && t.price !== '' ? t.price : '',
+    currency:    t.currency || countryCurrency,
     childPrice:  t.child_price != null ? Number(t.child_price) : undefined,
     is_active:   t.is_active !== false,
     is_featured: !!t.is_featured,
@@ -77,7 +80,7 @@ function normaliseDests(arr) {
   }));
 }
 
-function normaliseHotels(arr) {
+function normaliseHotels(arr, countryCurrency = 'USD') {
   return arr.map(h => ({
     id:          h.slug || h.id,
     title:       h.title,
@@ -89,12 +92,13 @@ function normaliseHotels(arr) {
     badge:       h.badge || '',
     rating:      h.rating || 0,
     reviews:     h.reviews_count ? `${h.reviews_count}+ reviews` : (h.reviews || ''),
-    price:       h.price ? `$${h.price}` : '',
+    price:       h.price != null && h.price !== '' ? h.price : '',
+    currency:    h.currency || countryCurrency,
     amenities:   Array.isArray(h.amenities) ? h.amenities : [],
   }));
 }
 
-function normalisePkgs(arr) {
+function normalisePkgs(arr, countryCurrency = 'USD') {
   return arr.map(p => ({
     id:          p.slug || p.id,
     title:       p.title,
@@ -103,7 +107,8 @@ function normalisePkgs(arr) {
     image:       p.image || '',
     badge:       p.badge || '',
     duration:    p.duration || '',
-    price:       p.price ? `$${Number(p.price).toLocaleString()}` : '',
+    price:       p.price != null && p.price !== '' ? p.price : '',
+    currency:    p.currency || countryCurrency,
     childPrice:  p.child_price != null ? Number(p.child_price) : undefined,
     includes:    Array.isArray(p.includes) ? p.includes : [],
     highlights:  Array.isArray(p.highlights) ? p.highlights : [],
@@ -114,14 +119,15 @@ function normalisePkgs(arr) {
   }));
 }
 
-function normaliseTrfs(arr) {
+function normaliseTrfs(arr, countryCurrency = 'USD') {
   return arr.map(t => ({
     id:             t.slug || t.id,
     title:          t.title,
     from:           t.from_location || t.from || '',
     to:             t.to_location   || t.to   || '',
     duration:       t.duration || '',
-    price:          t.price ? `From $${t.price}` : '',
+    price:          t.price != null && t.price !== '' ? t.price : '',
+    currency:       t.currency || countryCurrency,
     childPrice:     t.child_price != null ? Number(t.child_price) : undefined,
     image:          t.image || '',
     vehicles:       Array.isArray(t.vehicles) ? t.vehicles : [],

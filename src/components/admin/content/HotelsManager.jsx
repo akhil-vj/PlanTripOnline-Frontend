@@ -7,6 +7,7 @@ import {
   CountrySelect, CountryFilterBar, DestinationSelect, ImageUpload, sanitize,
 } from './ContentShared';
 import CurrencySelect from './CurrencySelect';
+import { getCountryDefaultCurrency } from '../../../context/CurrencyContext';
 
 /* ── CSV parser ───────────────────────────────────────────────────────────── */
 function parseCSV(text) {
@@ -43,7 +44,15 @@ function HotelForm({ initial = {}, onSave, saving, msg }) {
     <form onSubmit={submit}>
       <FormMessage msg={msg} />
       <Field label="Country" required>
-        <CountrySelect value={d.country_id} onChange={v => setD(p => ({ ...p, country_id: v, destination_id: '' }))} />
+        <CountrySelect
+          value={d.country_id}
+          onChange={(v, c) => setD(p => ({
+            ...p,
+            country_id: v,
+            destination_id: '',
+            ...(!initial.id && c ? { currency: getCountryDefaultCurrency(c.name || c.slug) } : {}),
+          }))}
+        />
       </Field>
       <Field label="Destination City" hint="Which city is this hotel in?">
         <DestinationSelect countryId={d.country_id} value={d.destination_id} onChange={v => setD(p => ({ ...p, destination_id: v }))} />

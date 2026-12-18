@@ -1,8 +1,7 @@
-import { CURRENCIES } from '../../../context/CurrencyContext';
+import { BASE_CURRENCIES, CURRENCY_MAP } from '../../../context/CurrencyContext';
 
 export default function CurrencySelect({ value = 'USD', onChange, required = true }) {
-  const priority = CURRENCIES.filter(c => c.priority);
-  const others = CURRENCIES.filter(c => !c.priority);
+  const options = BASE_CURRENCIES.map(code => CURRENCY_MAP[code]).filter(Boolean);
   return (
     <select
       value={value || 'USD'}
@@ -22,20 +21,11 @@ export default function CurrencySelect({ value = 'USD', onChange, required = tru
         fontWeight: 600,
       }}
     >
-      <optgroup label="Priority Currencies">
-        {priority.map(c => (
-          <option key={c.code} value={c.code}>
-            {c.code} ({c.symbol}) — {c.name}
-          </option>
-        ))}
-      </optgroup>
-      <optgroup label="Other Currencies">
-        {others.map(c => (
-          <option key={c.code} value={c.code}>
-            {c.code} ({c.symbol}) — {c.name}
-          </option>
-        ))}
-      </optgroup>
+      {options.map(c => (
+        <option key={c.code} value={c.code}>
+          {c.code} ({c.symbol}) — {c.name}
+        </option>
+      ))}
     </select>
   );
 }

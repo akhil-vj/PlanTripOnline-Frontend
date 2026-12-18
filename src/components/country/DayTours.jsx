@@ -49,14 +49,6 @@ const SearchIcon = p => (
 const ChevronDown = p => (<Svg size={14} sw={2.4} {...p}><path d="m6 9 6 6 6-6" /></Svg>);
 const ArrowRight = p => (<Svg size={15} sw={2.4} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>);
 const ClockIcon = p => (<Svg size={13} sw={2} {...p}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></Svg>);
-const HeartIcon = ({ liked }) => (
-  <Svg size={22} sw={1.9}
-       fill={liked ? '#ef4444' : 'none'}
-       stroke={liked ? '#ef4444' : '#fff'}
-       style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.35))' }}>
-    <path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.7 4.5 7 4.5c2 0 3.5 1.1 5 3 1.5-1.9 3-3 5-3 3.3 0 5.4 3.1 4.2 6.6-1.7 4.8-9.2 9.4-9.2 9.4z" />
-  </Svg>
-);
 const PinBadgeIcon = () => (
   <Svg size={14} fill="currentColor" stroke="none"><path d="M12 22s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12zm0-9.2a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z" /></Svg>
 );
@@ -108,16 +100,12 @@ export default function DayTours() {
   const [activeLocation, setActiveLocation] = useState('all');
   const [travellers,     setTravellers]     = useState('');
   const [selDate,        setSelDate]        = useState('');
-  const [wishlist,       setWishlist]       = useState([]);
 
   const locations = [...new Set(tours.map(t => t.location).filter(Boolean))];
 
   const filteredTours = tours.filter(
     t => activeLocation === 'all' || t.location === activeLocation
   );
-
-  const toggleWishlist = id =>
-    setWishlist(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
 
   const scrollToGrid = () =>
     gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -372,7 +360,6 @@ export default function DayTours() {
           <div className="dt-grid">
             {filteredTours.map(tour => {
               const badgeColor = BADGE_COLORS[tour.badge] || BADGE_COLORS.default;
-              const liked = wishlist.includes(tour.id);
               const goTo = () => navigate(`/${data.slug}/tours/${tour.id}`, { state: tourState(tour) });
 
               return (
@@ -389,16 +376,6 @@ export default function DayTours() {
                     {tour.badge && (
                       <span className="dt-badge" style={{ background: badgeColor }}>{tour.badge}</span>
                     )}
-
-                    <button
-                      type="button"
-                      className="dt-wish"
-                      aria-label={liked ? 'Remove from wishlist' : 'Add to wishlist'}
-                      aria-pressed={liked}
-                      onClick={e => { e.stopPropagation(); toggleWishlist(tour.id); }}
-                    >
-                      <HeartIcon liked={liked} />
-                    </button>
 
                     <div className="dt-img-meta">
                       {tour.duration ? (
@@ -430,7 +407,7 @@ export default function DayTours() {
 
                     <div className="dt-card-footer">
                       <div className="dt-price">
-                        {formatPrice(tour.price, tour.currency || 'USD')}<small>{t('common.perPerson')}</small>
+                        {formatPrice(tour.price, tour.currency || data?.currency || 'USD')}<small>{t('common.perPerson')}</small>
                       </div>
                       <Link
                         to={`/${data.slug}/tours/${tour.id}`}

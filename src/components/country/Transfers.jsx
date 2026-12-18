@@ -286,7 +286,7 @@ export default function Transfers() {
                   )}
 
                   <div className="tf-card-footer">
-                    <div className="tf-price">{formatPrice(transfer.price, transfer.currency || 'USD')}</div>
+                    <div className="tf-price">{formatPrice(transfer.price, transfer.currency || data?.currency || 'USD')}</div>
                     <Link
                       to={`/${data.slug}/transfers/${transfer.id}`}
                       state={{ transfer, country: data }}

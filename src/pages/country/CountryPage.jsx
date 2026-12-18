@@ -1,11 +1,13 @@
 import { useOutletContext, useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { useCurrency } from '../../context/CurrencyContext';
 import '../../styles/home.css'; // Reusing home styles for grids and hero
 import '../../styles/country.css';
 
 export default function CountryPage() {
   const data = useOutletContext();
   const { country } = useParams();
+  const { formatPrice } = useCurrency();
 
   // If no data, the layout will handle it, but just in case
   if (!data) return null;
@@ -88,7 +90,7 @@ export default function CountryPage() {
                     <div style={{color: '#94a3b8', fontSize: '0.875rem', marginBottom: '0.25rem'}}>📍 {tour.location}</div>
                     <h3 className="tour-title">{tour.title}</h3>
                     <div className="tour-footer">
-                      <span className="tour-price">From {tour.price}</span>
+                      <span className="tour-price">From {formatPrice(tour.price, tour.currency || data.currency || 'USD')}</span>
                       <div className="tour-rating">
                         <svg className="star-icon" viewBox="0 0 24 24">
                           <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
@@ -128,7 +130,7 @@ export default function CountryPage() {
                 
                 <div style={{margin: '1.5rem 0', display: 'flex', gap: '1rem', color: '#1c1917', fontSize: '0.9rem'}}>
                   <div><strong>⏱ {pkg.duration}</strong></div>
-                  <div><strong>💰 {pkg.price}</strong></div>
+                  <div><strong>💰 {formatPrice(pkg.price, pkg.currency || data.currency || 'USD')}</strong></div>
                 </div>
                 
                 <ul style={{listStyle: 'none', marginBottom: '2rem'}}>

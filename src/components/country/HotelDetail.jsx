@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useOutletContext, useParams, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { apiFetch } from '../../config/api';
+import { useCurrency } from '../../context/CurrencyContext';
 
 /* ── Amenity emoji map ───────────────────────────────────────────── */
 const AMENITY_MAP = [
@@ -69,6 +70,7 @@ export default function HotelDetail() {
   const data = useOutletContext();
   const { country, hotelSlug } = useParams();
   const navigate = useNavigate();
+  const { formatPrice } = useCurrency();
 
   /* ── 1. Try to find hotel in static context data ── */
   const staticHotel = (data?.hotels || []).find(h => h.slug === hotelSlug);
@@ -296,7 +298,7 @@ export default function HotelDetail() {
                 backdropFilter: 'blur(10px)', padding: '8px 16px', borderRadius: 50,
                 fontSize: '.82rem', fontWeight: 600, color: '#fff' }}>
                 💰 From <strong style={{ color: '#fb923c', fontSize: '1rem', fontWeight: 900 }}>
-                  {hotel.price}
+                  {formatPrice(hotel.price, hotel.currency || data?.currency || 'USD')}
                 </strong> /night
               </div>
             )}
@@ -316,7 +318,7 @@ export default function HotelDetail() {
         <div style={{ maxWidth: 1180, margin: '0 auto', padding: '0 1.5rem',
           display: 'flex', gap: 0, alignItems: 'stretch', flexWrap: 'wrap' }}>
           {[
-            hotel.price    && { icon: '💰', label: 'Price / Night', value: hotel.price },
+            hotel.price    && { icon: '💰', label: 'Price / Night', value: formatPrice(hotel.price, hotel.currency || data?.currency || 'USD') },
             hotel.category && { icon: '🏷️', label: 'Category',      value: hotel.category },
             stars > 0      && { icon: '⭐', label: 'Star Rating',    value: `${stars} Stars` },
             hotel.location && { icon: '📍', label: 'Location',       value: hotel.location },
@@ -423,7 +425,7 @@ export default function HotelDetail() {
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, marginTop: 6 }}>
                 <span style={{ fontSize: '2.2rem', fontWeight: 900, color: '#0f172a',
                   lineHeight: 1 }}>
-                  {hotel.price || 'Contact Us'}
+                  {hotel.price ? formatPrice(hotel.price, hotel.currency || data?.currency || 'USD') : 'Contact Us'}
                 </span>
                 {hotel.price && (
                   <span style={{ fontSize: '.82rem', color: '#94a3b8', paddingBottom: 4 }}>

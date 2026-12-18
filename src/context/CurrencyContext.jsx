@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 export const PRIORITY_CURRENCIES = ['USD', 'INR', 'MYR', 'THB'];
+export const BASE_CURRENCIES = ['THB', 'MYR', 'INR', 'USD'];
 
 export const CURRENCIES = [
   { code: 'USD', symbol: '$',   name: 'US Dollar',         priority: true },
@@ -16,7 +17,7 @@ export const CURRENCIES = [
 
 export const CURRENCY_MAP = Object.fromEntries(CURRENCIES.map(c => [c.code, c]));
 
-// Rates are expressed as: 1 USD = <rate> <currency>
+// Default USD reference rates used to seed initial matrix
 export const DEFAULT_CURRENCY_RATES = {
   USD: 1,
   INR: 84,
@@ -29,34 +30,87 @@ export const DEFAULT_CURRENCY_RATES = {
   AUD: 1.53,
 };
 
-const RATES_STORAGE_KEY = 'plantrip_currency_rates_v1';
+function roundRate(val) {
+  if (!Number.isFinite(val) || val <= 0) return 1;
+  return Number(val.toPrecision(6));
+}
+
+export function buildMatrixFromUsdRates(usdRates = DEFAULT_CURRENCY_RATES) {
+  const matrix = {};
+  BASE_CURRENCIES.forEach(base => {
+    matrix[base] = {};
+    const basePerUsd = usdRates[base] || DEFAULT_CURRENCY_RATES[base] || 1;
+    CURRENCIES.forEach(target => {
+      if (target.code === base) {
+        matrix[base][target.code] = 1;
+      } else {
+        const targetPerUsd = usdRates[target.code] || DEFAULT_CURRENCY_RATES[target.code] || 1;
+        matrix[base][target.code] = roundRate(targetPerUsd / basePerUsd);
+      }
+    });
+  });
+  return matrix;
+}
+
+export const DEFAULT_CURRENCY_MATRIX = buildMatrixFromUsdRates(DEFAULT_CURRENCY_RATES);
+
+const MATRIX_STORAGE_KEY = 'plantrip_currency_matrix_v2';
+const LEGACY_RATES_STORAGE_KEY = 'plantrip_currency_rates_v1';
 const USER_CURRENCY_STORAGE_KEY = 'plantrip_user_currency_v1';
 const RATES_EVENT = 'plantrip_currency_rates_changed';
 
-export function loadStoredRates() {
+export function normalizeMatrix(input = {}) {
+  const normalized = {};
+  BASE_CURRENCIES.forEach(base => {
+    const defaultRow = DEFAULT_CURRENCY_MATRIX[base] || {};
+    const srcRow = input[base] || {};
+    normalized[base] = {};
+    CURRENCIES.forEach(target => {
+      if (target.code === base) {
+        normalized[base][target.code] = 1;
+      } else {
+        const val = parseFloat(srcRow[target.code]);
+        normalized[base][target.code] = Number.isFinite(val) && val > 0 ? val : (defaultRow[target.code] || 1);
+      }
+    });
+  });
+  return normalized;
+}
+
+export function loadStoredMatrix() {
   try {
-    const raw = localStorage.getItem(RATES_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_CURRENCY_RATES };
-    const parsed = JSON.parse(raw);
-    return { ...DEFAULT_CURRENCY_RATES, ...parsed, USD: 1 };
+    const rawMatrix = localStorage.getItem(MATRIX_STORAGE_KEY);
+    if (rawMatrix) {
+      return normalizeMatrix(JSON.parse(rawMatrix));
+    }
+    // Migrate legacy single-USD rates if present
+    const rawLegacy = localStorage.getItem(LEGACY_RATES_STORAGE_KEY);
+    if (rawLegacy) {
+      const parsedLegacy = JSON.parse(rawLegacy);
+      return buildMatrixFromUsdRates({ ...DEFAULT_CURRENCY_RATES, ...parsedLegacy, USD: 1 });
+    }
+    return normalizeMatrix(DEFAULT_CURRENCY_MATRIX);
   } catch {
-    return { ...DEFAULT_CURRENCY_RATES };
+    return normalizeMatrix(DEFAULT_CURRENCY_MATRIX);
   }
 }
 
-export function saveStoredRates(rates) {
-  const normalized = { ...DEFAULT_CURRENCY_RATES };
-  Object.keys(normalized).forEach(code => {
-    const val = parseFloat(rates[code]);
-    if (code === 'USD') {
-      normalized.USD = 1;
-    } else if (Number.isFinite(val) && val > 0) {
-      normalized[code] = val;
-    }
-  });
-  localStorage.setItem(RATES_STORAGE_KEY, JSON.stringify(normalized));
+export function saveStoredMatrix(matrix) {
+  const normalized = normalizeMatrix(matrix);
+  localStorage.setItem(MATRIX_STORAGE_KEY, JSON.stringify(normalized));
   window.dispatchEvent(new CustomEvent(RATES_EVENT, { detail: normalized }));
   return normalized;
+}
+
+/**
+ * Maps a country name/slug to its default base currency.
+ */
+export function getCountryDefaultCurrency(countryNameOrSlug = '') {
+  const key = String(countryNameOrSlug).toLowerCase().trim();
+  if (key.includes('thailand')) return 'THB';
+  if (key.includes('malaysia')) return 'MYR';
+  if (key.includes('india')) return 'INR';
+  return 'USD';
 }
 
 /**
@@ -71,15 +125,15 @@ export function parsePriceValue(rawPrice, fallbackCurrency = 'USD') {
   if (!str) return { amount: 0, currency: fallbackCurrency || 'USD' };
 
   let detectedCurrency = fallbackCurrency || 'USD';
-  if (/^RM\b|\bMYR\b/i.test(str)) detectedCurrency = 'MYR';
-  else if (/^฿|\bTHB\b/i.test(str)) detectedCurrency = 'THB';
-  else if (/^₹|\bINR\b/i.test(str)) detectedCurrency = 'INR';
-  else if (/^€|\bEUR\b/i.test(str)) detectedCurrency = 'EUR';
-  else if (/^£|\bGBP\b/i.test(str)) detectedCurrency = 'GBP';
-  else if (/^S\$|\bSGD\b/i.test(str)) detectedCurrency = 'SGD';
-  else if (/^A\$|\bAUD\b/i.test(str)) detectedCurrency = 'AUD';
+  if (/\bRM\b|\bMYR\b/i.test(str)) detectedCurrency = 'MYR';
+  else if (/฿|\bTHB\b/i.test(str)) detectedCurrency = 'THB';
+  else if (/₹|\bINR\b/i.test(str)) detectedCurrency = 'INR';
+  else if (/€|\bEUR\b/i.test(str)) detectedCurrency = 'EUR';
+  else if (/£|\bGBP\b/i.test(str)) detectedCurrency = 'GBP';
+  else if (/S\$|\bSGD\b/i.test(str)) detectedCurrency = 'SGD';
+  else if (/A\$|\bAUD\b/i.test(str)) detectedCurrency = 'AUD';
   else if (/\bAED\b/i.test(str)) detectedCurrency = 'AED';
-  else if (/^\$|\bUSD\b/i.test(str)) detectedCurrency = 'USD';
+  else if (/\$|\bUSD\b/i.test(str)) detectedCurrency = 'USD';
 
   const numeric = parseFloat(str.replace(/[^0-9.]/g, ''));
   return {
@@ -88,19 +142,31 @@ export function parsePriceValue(rawPrice, fallbackCurrency = 'USD') {
   };
 }
 
-export function convertCurrencyAmount(amount, fromCurrency = 'USD', toCurrency = 'USD', rates = DEFAULT_CURRENCY_RATES) {
+export function convertCurrencyAmount(
+  amount,
+  fromCurrency = 'USD',
+  toCurrency = 'USD',
+  matrix = DEFAULT_CURRENCY_MATRIX
+) {
   const num = Number(amount);
   if (!Number.isFinite(num)) return 0;
   const from = (fromCurrency || 'USD').toUpperCase();
   const to = (toCurrency || 'USD').toUpperCase();
   if (from === to) return num;
 
-  const fromRate = rates[from] || DEFAULT_CURRENCY_RATES[from] || 1;
-  const toRate = rates[to] || DEFAULT_CURRENCY_RATES[to] || 1;
-  const inUsd = num / fromRate;
-  const converted = inUsd * toRate;
+  let converted;
+  // Direct lookup if `from` is one of our configured base currencies (THB, MYR, INR, USD)
+  if (matrix?.[from]?.[to]) {
+    converted = num * matrix[from][to];
+  } else if (matrix?.USD?.[from] && matrix?.USD?.[to]) {
+    // Fallback cross-rate via USD if an uncommon source currency is used
+    converted = (num / matrix.USD[from]) * matrix.USD[to];
+  } else {
+    const fromUsd = DEFAULT_CURRENCY_RATES[from] || 1;
+    const toUsd = DEFAULT_CURRENCY_RATES[to] || 1;
+    converted = (num / fromUsd) * toUsd;
+  }
 
-  // Round zero-decimal-feeling currencies cleanly, keep up to 2 decimals for others
   if (to === 'INR' || to === 'THB') {
     return Math.round(converted);
   }
@@ -123,7 +189,7 @@ export function formatCurrencyAmount(amount, currency = 'USD') {
 const CurrencyContext = createContext(null);
 
 export function CurrencyProvider({ children }) {
-  const [rates, setRates] = useState(loadStoredRates);
+  const [ratesMatrix, setRatesMatrix] = useState(loadStoredMatrix);
   const [currency, setCurrencyState] = useState(() => {
     const saved = localStorage.getItem(USER_CURRENCY_STORAGE_KEY);
     return saved && CURRENCY_MAP[saved] ? saved : 'USD';
@@ -136,19 +202,19 @@ export function CurrencyProvider({ children }) {
     setCurrencyState(code);
   }, []);
 
-  const updateRates = useCallback((nextRates) => {
-    const saved = saveStoredRates(nextRates);
-    setRates(saved);
+  const updateRatesMatrix = useCallback((nextMatrix) => {
+    const saved = saveStoredMatrix(nextMatrix);
+    setRatesMatrix(saved);
     return saved;
   }, []);
 
   useEffect(() => {
     const onRatesChanged = (e) => {
-      if (e.detail) setRates(e.detail);
-      else setRates(loadStoredRates());
+      if (e.detail) setRatesMatrix(e.detail);
+      else setRatesMatrix(loadStoredMatrix());
     };
     const onStorage = (e) => {
-      if (e.key === RATES_STORAGE_KEY) setRates(loadStoredRates());
+      if (e.key === MATRIX_STORAGE_KEY) setRatesMatrix(loadStoredMatrix());
       if (e.key === USER_CURRENCY_STORAGE_KEY && e.newValue && CURRENCY_MAP[e.newValue]) {
         setCurrencyState(e.newValue);
       }
@@ -164,9 +230,9 @@ export function CurrencyProvider({ children }) {
   const convert = useCallback(
     (rawPrice, fromCurrency = 'USD', toCurrency = currency) => {
       const parsed = parsePriceValue(rawPrice, fromCurrency);
-      return convertCurrencyAmount(parsed.amount, parsed.currency, toCurrency, rates);
+      return convertCurrencyAmount(parsed.amount, parsed.currency, toCurrency, ratesMatrix);
     },
-    [currency, rates]
+    [currency, ratesMatrix]
   );
 
   const formatPrice = useCallback(
@@ -182,12 +248,13 @@ export function CurrencyProvider({ children }) {
       value={{
         currency,
         setCurrency,
-        rates,
-        updateRates,
+        ratesMatrix,
+        updateRatesMatrix,
         convert,
         formatPrice,
         formatAmount: (amt, code = currency) => formatCurrencyAmount(amt, code),
         currencies: CURRENCIES,
+        baseCurrencies: BASE_CURRENCIES,
         priorityCurrencies: PRIORITY_CURRENCIES,
       }}
     >

@@ -8,6 +8,7 @@ import {
   SectionHeading, RepeaterList, StringListInput, parseCSV,
 } from './ContentShared';
 import CurrencySelect from './CurrencySelect';
+import { getCountryDefaultCurrency } from '../../../context/CurrencyContext';
 
 const toList = val => Array.isArray(val) ? val : (typeof val === 'string' && val.trim() ? val.split('\n').map(s => s.trim()).filter(Boolean) : []);
 const cleanList = arr => (Array.isArray(arr) ? arr.map(s => String(s).trim()).filter(Boolean) : []);
@@ -51,7 +52,15 @@ function TourForm({ initial = {}, onSave, saving, msg }) {
       <FormMessage msg={msg} />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         <Field label="Country" required>
-          <CountrySelect value={d.country_id} onChange={v => setD(p => ({ ...p, country_id: v, destination_id: '' }))} />
+          <CountrySelect
+            value={d.country_id}
+            onChange={(v, c) => setD(p => ({
+              ...p,
+              country_id: v,
+              destination_id: '',
+              ...(!initial.id && c ? { currency: getCountryDefaultCurrency(c.name || c.slug) } : {}),
+            }))}
+          />
         </Field>
         <Field label="Destination City" hint="Which city or area does this tour belong to?">
           <DestinationSelect countryId={d.country_id} value={d.destination_id} onChange={v => setD(p => ({ ...p, destination_id: v }))} />

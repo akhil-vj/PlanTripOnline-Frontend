@@ -1,10 +1,12 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { getCountryData } from '../data';
+import { useCurrency } from '../context/CurrencyContext';
 
 export default function DestinationToursPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { formatPrice } = useCurrency();
   const { destination, country, countrySlug, image } = location.state || {};
 
   const countryData = getCountryData(countrySlug);
@@ -198,7 +200,7 @@ export default function DestinationToursPage() {
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                     <div>
                       <span style={{ fontSize: '0.75rem', color: '#94a3b8', display: 'block' }}>From</span>
-                      <span style={{ fontSize: '1.2rem', fontWeight: 800, color: '#1e293b' }}>{tour.price}</span>
+                      <span style={{ fontSize: '1.2rem', fontWeight: 800, color: '#1e293b' }}>{formatPrice(tour.price, tour.currency || countryData?.currency || 'USD')}</span>
                       <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}> / person</span>
                     </div>
                     <button

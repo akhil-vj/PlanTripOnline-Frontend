@@ -265,7 +265,7 @@ export default function TourPackages() {
                 <div className="pkg-featured-footer">
                   <div>
                     <div className="pkg-price-label">Starting from</div>
-                    <div className="pkg-price">{formatPrice(featured.price, featured.currency || 'USD')} <small>{t('common.perPerson')}</small></div>
+                    <div className="pkg-price">{formatPrice(featured.price, featured.currency || data?.currency || 'USD')} <small>{t('common.perPerson')}</small></div>
                   </div>
                   <Link {...bookLink(featured)} className="pkg-cta">Book This Package <Icon name="arrow" size={18} sw={2.4} /></Link>
                 </div>
@@ -291,7 +291,7 @@ export default function TourPackages() {
                         ))}
                       </div>
                       <div className="pkg-card-footer">
-                        <div className="pkg-card-price">{formatPrice(pkg.price, pkg.currency || 'USD')}</div>
+                        <div className="pkg-card-price">{formatPrice(pkg.price, pkg.currency || data?.currency || 'USD')}</div>
                         <Link {...bookLink(pkg)} className="pkg-card-btn">Book Now <Icon name="arrow" size={16} sw={2.4} /></Link>
                       </div>
                     </div>

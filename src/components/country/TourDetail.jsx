@@ -160,7 +160,7 @@ export default function TourDetail() {
         image: tour.image,
         price: tour.adultPrice,
         childPrice: tour.childPrice,
-        currency: tour.currency || 'USD',
+        currency: tour.currency || data?.currency || 'USD',
         rating: tour.rating,
         prefill: { firstName, lastName, email, whatsapp: `${wCode}${whatsapp}`, tel: `${tCode}${tel}`, date: selDate, adults, children, pickup, dropPoint, nationality, promo, total },
         paymentMethod: 'online',
@@ -182,7 +182,7 @@ export default function TourDetail() {
         image: tour.image,
         price: tour.adultPrice,
         childPrice: tour.childPrice,
-        currency: tour.currency || 'USD',
+        currency: tour.currency || data?.currency || 'USD',
         prefill: { firstName, lastName, email, whatsapp: `${wCode}${whatsapp}`, tel: `${tCode}${tel}`, date: selDate, adults, children, pickup, dropPoint, nationality, promo, total },
         paymentMethod: 'offline',
       }
@@ -443,7 +443,7 @@ export default function TourDetail() {
             )}
             <div className="td-hero-stat price">
               <span className="td-hero-stat-icon">💰</span>
-              From <strong>{tour.price}</strong> /person
+              From <strong>{formatPrice(tour.adultPrice ?? tour.price, tour.currency || data?.currency || 'USD')}</strong> {t('common.perPerson')}
             </div>
           </div>
         </div>
@@ -552,7 +552,7 @@ export default function TourDetail() {
                       <div className="td-addon-check">{selectedAddons.includes(addon.id) ? '✓' : ''}</div>
                       <span className="td-addon-label">{addon.label}</span>
                     </div>
-                    <span className="td-addon-price">+${addon.price}/person</span>
+                    <span className="td-addon-price">+{formatPrice(addon.price, tour.currency || data?.currency || 'USD')}{t('common.perPerson')}</span>
                   </div>
                 ))}
               </div>
@@ -566,8 +566,8 @@ export default function TourDetail() {
             <div className="td-rate-label">{t('common.displayRate')}</div>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-end', marginTop:8 }}>
               <div>
-                <div className="td-rate-price">{formatPrice(tour.adultPrice ?? tour.price, tour.currency || 'USD')} <small>{t('common.perAdult')}</small></div>
-                <div className="td-rate-child" style={{ marginBottom:0 }}>{t('common.childLabel')}: <span>{formatPrice(tour.childPrice, tour.currency || 'USD')}</span> {t('common.perChild')}</div>
+                <div className="td-rate-price">{formatPrice(tour.adultPrice ?? tour.price, tour.currency || data?.currency || 'USD')} <small>{t('common.perAdult')}</small></div>
+                <div className="td-rate-child" style={{ marginBottom:0 }}>{t('common.childLabel')}: <span>{formatPrice(tour.childPrice, tour.currency || data?.currency || 'USD')}</span> {t('common.perChild')}</div>
               </div>
               {tour.rating && (
                 <div style={{ textAlign:'right' }}>
@@ -626,8 +626,8 @@ export default function TourDetail() {
                 </div>
               </div>
               <div className="td-booking-header-price">
-                <div className="price-big">{tour.price} <small>/adult</small></div>
-                <div className="price-child">Child: ${tour.childPrice}/child</div>
+                <div className="price-big">{formatPrice(tour.adultPrice ?? tour.price, tour.currency || data?.currency || 'USD')} <small>{t('common.perAdult')}</small></div>
+                <div className="price-child">{t('common.childLabel')}: {formatPrice(tour.childPrice, tour.currency || data?.currency || 'USD')}{t('common.perChild')}</div>
               </div>
             </div>
 
@@ -746,11 +746,11 @@ export default function TourDetail() {
                 <div className="td-rate-divider" />
 
                 <div className="td-price-summary">
-                  <div className="td-price-row"><span>Adult × {adults}</span><span>${tour.adultPrice * adults}</span></div>
-                  {kids.map((k,i) => <div className="td-price-row" key={i}><span>Child ({k.age} yr)</span><span>${tour.childPrice}</span></div>)}
-                  {addonTotal > 0 && <div className="td-price-row"><span>Add-ons</span><span>${addonTotal}</span></div>}
-                  {promoApplied && <div className="td-price-row discount"><span>Promo (SAVE10)</span><span>−${discount}</span></div>}
-                  <div className="td-price-row total"><span>Total</span><span style={{ color:'#f97316' }}>${total} USD</span></div>
+                  <div className="td-price-row"><span>Adult × {adults}</span><span>{formatPrice(tour.adultPrice * adults, tour.currency || data?.currency || 'USD')}</span></div>
+                  {kids.map((k,i) => <div className="td-price-row" key={i}><span>Child ({k.age} yr)</span><span>{formatPrice(tour.childPrice, tour.currency || data?.currency || 'USD')}</span></div>)}
+                  {addonTotal > 0 && <div className="td-price-row"><span>Add-ons</span><span>{formatPrice(addonTotal, tour.currency || data?.currency || 'USD')}</span></div>}
+                  {promoApplied && <div className="td-price-row discount"><span>Promo (SAVE10)</span><span>−{formatPrice(discount, tour.currency || data?.currency || 'USD')}</span></div>}
+                  <div className="td-price-row total"><span>Total</span><span style={{ color:'#f97316' }}>{formatPrice(total, tour.currency || data?.currency || 'USD')}</span></div>
                 </div>
 
                 <div className="td-action-btns" style={{ marginTop:8 }}>
