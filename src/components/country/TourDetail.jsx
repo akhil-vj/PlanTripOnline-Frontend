@@ -3,6 +3,7 @@ import { useOutletContext, useParams, useNavigate, useLocation, Link } from 'rea
 import { Helmet } from 'react-helmet-async';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { normaliseTour, useFreshDetailItem } from '../../hooks/useCountryData';
 
 /* ── Shared Child Age Popup ─────────────────────── */
 function ChildAgePopup({ onAdd, onClose }) {
@@ -75,9 +76,14 @@ export default function TourDetail() {
   const navigate   = useNavigate();
   const location   = useLocation();
 
-  // prefer state passed via Link; fall back to searching country data
-  const rawTour = location.state?.tour
-    || (data.dayTours || []).find(t => t.id === tourSlug);
+  // Prefer fresh API/context data over route-history snapshot (location.state)
+  const contextTour = (data.dayTours || []).find(t => t.id === tourSlug);
+  const rawTour = useFreshDetailItem(
+    tourSlug ? `/api/tours/${tourSlug}` : null,
+    tourSlug,
+    contextTour || location.state?.tour,
+    normaliseTour
+  );
   const tour = enrichTour(rawTour);
 
   const [activeTab, setActiveTab] = useState('overview');
