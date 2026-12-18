@@ -4,7 +4,7 @@
 > **Repository:** `e:\Eurasia Holidays\plantrip\PlanTripOnline-Frontend`  
 > **Runtime Target:** React 19.2.8 | Vite 8.3.0 | React Router DOM 7.18.4  
 > **Backend Integration:** Laravel REST API (`https://backend.plantriponline.com`)  
-> **Document Last Updated:** December 2026 (Updated post-commits `8ad9ef1`, `45f4c94`, `14cfe95`, `c80cfdb`, `fc09183`, `bf6cc9c`, `3b63cb5`, `a3ebae3`, `19692ea`)  
+> **Document Last Updated:** December 18, 2026 (Updated post-commits `8ad9ef1`, `45f4c94`, `14cfe95`, `c80cfdb`, `fc09183`, `bf6cc9c`, `3b63cb5`, `a3ebae3`, `19692ea`, `728c7d8`, `e26fd50`, `9320105`, `63c06d0`)  
 > **Verification Level:** 100% verified against live source code implementation  
 
 ---
@@ -99,14 +99,14 @@ PlanTripOnline-Frontend/
 │   │   │   ├── AdminOverview.jsx       # Operational metrics dashboard with 7-day revenue chart
 │   │   │   ├── AdminProfileSettings.jsx# Name update and password modification form
 │   │   │   ├── BookingsList.jsx        # Bookings table with filter, search, slide-out details & status update
-│   │   │   ├── CurrencySettings.jsx    # Admin exchange rates editor & live currency conversion preview
-│   │   │   ├── EnquiriesList.jsx       # Customer inquiries management with status workflow & notes
-│   │   │   ├── PromoCodesList.jsx      # Promo code CRUD manager (% or fixed discounts, limits, expiry)
-│   │   │   ├── UsersList.jsx           # Registered users list with role toggle, search, edit & delete
-│   │   │   └── content/                # Content catalog and CMS modules
-│   │   │       ├── ContentShared.jsx   # Shared UI components (CountrySelect, CurrencySelect, ImageUpload, SlidePanel, etc.)
-│   │   │       ├── CountriesManager.jsx# Country management CRUD with flag, currency, descriptions
-│   │   │       ├── CurrencySelect.jsx  # Priority + secondary currency dropdown for catalog pricing forms
+|   │   │   ├── CurrencySettings.jsx    # Tabbed 4-base (THB/MYR/INR/USD) country currency matrix editor
+|   │   │   ├── EnquiriesList.jsx       # Customer inquiries management with status workflow & notes
+|   │   │   ├── PromoCodesList.jsx      # Promo code CRUD manager (% or fixed discounts, limits, expiry)
+|   │   │   ├── UsersList.jsx           # Registered users list with role toggle, search, edit & delete
+|   │   │   └── content/                # Content catalog and CMS modules
+|   │   │       ├── ContentShared.jsx   # Shared UI components (CountrySelect, DestinationSelect, ImageUpload, SlidePanel, etc.)
+|   │   │       ├── CountriesManager.jsx# Country management CRUD with flag, currency, descriptions
+|   │   │       ├── CurrencySelect.jsx  # 4-base currency selector (THB, MYR, INR, USD) for catalog pricing forms
 │   │   │       ├── DayToursManager.jsx # Day tours CRUD, currency selector, destination tagging & CSV import
 │   │   │       ├── DestinationsManager.jsx # Two-level country-to-destination hierarchy manager
 │   │   │       ├── HomePageManager.jsx # Live visual homepage curation (Hero, Carousel, Trending tours)
@@ -140,7 +140,7 @@ PlanTripOnline-Frontend/
 │   ├── config/
 │   │   └── api.js                      # Centralized API layer (adminFetch, publicPost, 401 interceptor)
 │   ├── context/                        # Global React contexts
-│   │   ├── CurrencyContext.jsx         # 9-currency rates, parsing, conversion & formatting provider
+│   │   ├── CurrencyContext.jsx         # 4-base x 9-target matrix conversion, country currency defaults & formatting
 │   │   └── LanguageContext.jsx         # 13-language i18n provider with RTL document dir switching
 │   ├── i18n/
 │   │   └── translations.js             # Static translation dictionaries for 13 supported languages
@@ -265,7 +265,7 @@ Additionally, [`CountryLayout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanT
 | `/admin-dashboard/destinations` | [`DestinationsManager`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/DestinationsManager.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Two-level destination manager: Country cards grid $\rightarrow$ sub-destination listings per country with highlights and imagery. |
 | `/admin-dashboard/countries` | [`CountriesManager`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/CountriesManager.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Country records manager with currency symbols, flag emojis, descriptions, and cache invalidation. |
 | `/admin-dashboard/reviews` | [`ReviewsManager`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ReviewsManager.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Customer reviews moderation console with quick approve, reject, detail review, admin notes, and deletion. |
-| `/admin-dashboard/settings` | [`CurrencySettings`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/CurrencySettings.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Admin Currency & Rates manager to edit/reset USD-based exchange rates and test live conversion previews. |
+| `/admin-dashboard/settings` | [`CurrencySettings`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/CurrencySettings.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Admin Currency & Rates manager with 4 country base tabs (`THB`, `MYR`, `INR`, `USD`) and Save/Reset controls for the conversion matrix. |
 | `/admin-dashboard/profile` | [`AdminProfileSettings`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/AdminProfileSettings.jsx) | Protected (`AdminDashboard`) | `adminOnly` | Admin profile settings for updating display name and changing account password. |
 | `/user-dashboard/*` | [`UserDashboard`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/UserDashboard.jsx) | Protected | `userOnly` | Traveler personal dashboard shell. |
 | `/:country` | [`CountryPage`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/country/CountryPage.jsx) | `<Layout>` > `<CountryLayout>` | Public | Dynamic country landing page displaying hero, top destinations, featured tours, and packages. |
@@ -360,12 +360,12 @@ Additionally, [`CountryLayout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanT
     - **CSV Bulk Import:** Client-side CSV parsing enabling bulk creation of day tours, packages, hotels, and transfers in seconds.
     - Image Upload component supporting both URL paste and file upload to `/api/admin/upload` with automatic fallback advice if the server endpoint is unconfigured.
   - **Customer Reviews Moderation:** Star ratings, customer feedback review, one-click Approve/Reject, and deletion via `GET/PUT/DELETE /api/admin/reviews`.
-  - **Currency & Exchange Rates Settings (`/admin-dashboard/settings`):** `CurrencySettings.jsx` manages USD-based exchange rates for 9 currencies (`USD`, `INR`, `MYR`, `THB`, `EUR`, `GBP`, `SGD`, `AED`, `AUD`) with live conversion preview and reset-to-default controls (currently persisted in `localStorage`; backend endpoints `GET /api/currency-rates`, `PUT /api/admin/currency-rates`, and `POST /api/admin/currency-rates/reset` are implemented in `plantrip-backend-laravel`).
+  - **Currency & Exchange Rates Settings (`/admin-dashboard/settings`):** `CurrencySettings.jsx` manages a 4-base (`THB`, `MYR`, `INR`, `USD`) × 9-target conversion matrix via country tabs and Save/Reset controls (currently persisted in `localStorage` under `plantrip_currency_matrix_v2`; backend matrix endpoints `GET /api/currency-rates`, `PUT /api/admin/currency-rates`, and `POST /api/admin/currency-rates/reset` are implemented in `plantrip-backend-laravel`).
 
 ### 8. Multi-Currency & Internationalization (i18n) Subsystem
 - **Multi-Currency (`CurrencyContext.jsx`, `CurrencyLanguageSwitcher.jsx`, `CurrencySelect.jsx`):**
-  - Supports 9 currencies (priority: `USD`, `INR`, `MYR`, `THB`; additional: `EUR`, `GBP`, `SGD`, `AED`, `AUD`), parsing raw/prefixed strings (`parsePriceValue`), converting via USD base rates (`convertCurrencyAmount`), and formatting symbols (`formatCurrencyAmount`).
-  - Admin catalog managers (`DayToursManager`, `HotelsManager`, `TourPackagesManager`, `TransfersManager`) allow choosing each item's base `currency`; public listings, detail views, and `BookingPage.jsx` automatically convert to the visitor's selected currency.
+  - Supports 4 country base currencies (`THB`, `MYR`, `INR`, `USD`) and 9 customer display currencies (priority: `USD`, `INR`, `MYR`, `THB`; additional: `EUR`, `GBP`, `SGD`, `AED`, `AUD`), parsing raw/prefixed strings (`parsePriceValue`), converting via direct base matrix lookup with USD cross-rate fallback (`convertCurrencyAmount`), mapping countries to default currencies (`getCountryDefaultCurrency`), and formatting symbols (`formatCurrencyAmount`).
+  - Admin catalog managers (`DayToursManager`, `HotelsManager`, `TourPackagesManager`, `TransfersManager`) auto-select the item's `currency` from the selected country on creation (offering the 4 `BASE_CURRENCIES` in `CurrencySelect`); `useCountryData.js` preserves raw numeric prices with `item.currency || countryCurrency`, and public listings, detail views, `CountryPage`, `DestinationToursPage`, and `BookingPage.jsx` convert prices live using `formatPrice(price, item.currency || data?.currency || 'USD')`.
 - **Custom React i18n (`LanguageContext.jsx`, `src/i18n/translations.js`):**
   - Supports 13 languages (`en`, `hi`, `ms`, `th`, `ta`, `ar`, `zh-CN`, `ja`, `ko`, `fr`, `de`, `es`, `ru`) with automatic `<html lang>` and RTL `dir` updates for Arabic (`ar`), replacing the earlier Google Translate script.
 
@@ -460,7 +460,7 @@ Communication with the backend (`https://backend.plantriponline.com`) is handled
 | `Layout` | [`src/components/layout/Layout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/layout/Layout.jsx) | Structural layout shell nesting Header, `<Outlet />`, and Footer. |
 | `CountryLayout` | [`src/components/country/CountryLayout.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/country/CountryLayout.jsx) | Dynamic country context loader incorporating `APP_ROUTES` safety set, animated loading spinner, and fallback error banner. |
 | `CurrencyLanguageSwitcher` | [`src/components/layout/CurrencyLanguageSwitcher.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/layout/CurrencyLanguageSwitcher.jsx) | Tabbed header/checkout popover switching active display currency and UI language. |
-| `CurrencySelect` | [`src/components/admin/content/CurrencySelect.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/content/CurrencySelect.jsx) | Grouped priority/secondary currency `<select>` used in admin catalog forms. |
+| `CurrencySelect` | [`src/components/admin/content/CurrencySelect.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/content/CurrencySelect.jsx) | 4-base currency `<select>` (`THB`, `MYR`, `INR`, `USD`) used in admin catalog forms. |
 | `CountrySelect` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Cached country dropdown select populated once per browser session via `useCountries()`. |
 | `DestinationSelect` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Dependent destination dropdown filtered dynamically by selected `countryId`. |
 | `CountryFilterBar` | [`src/components/admin/content/ContentShared.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx) | Search text input + country filter select pill bar + reload button for catalog tables. |
@@ -624,6 +624,16 @@ Thorough code difference review confirms that between commits `159932f` and `fc0
   - Replaced Google Translate widget with 13-language translation dictionaries (`en`, `hi`, `ms`, `th`, `ta`, `ar`, `zh-CN`, `ja`, `ko`, `fr`, `de`, `es`, `ru`) and RTL `dir` support.
   - Applied `t(...)` translations across `Header`, `Footer`, `Hero`, `DestinationCarousel`, `PackagesGrid`, `ToursGrid`, `CurrencyLanguageSwitcher`, `BookingPage`, `DayTours`, `Hotels`, `TourPackages`, `PackageDetail`, and `TourDetail`.
 
+### 8. Commits `728c7d8`, `7ba64cf`, `1f57aaa`, `e26fd50` — *fresh detail fetching & switcher updates* (Dec 11–18 2026)
+- **`useCountryData.js` (`useFreshDetailItem`):** Added `useFreshDetailItem(endpoint, slug, fallbackItem, normaliser)` plus exported `normaliseTour`, `normalisePkg`, and `normaliseTrf` helpers so `TourDetail.jsx`, `PackageDetail.jsx`, `TransferDetail.jsx`, and `HotelDetail.jsx` refresh live item state on mount and tab visibility change.
+- **`CurrencyLanguageSwitcher.jsx` & `.gitignore`:** Updated unified currency/language switcher layout and ignored `.agents`/`.antigravity` configuration files in `.gitignore`.
+
+### 9. Commits `9320105` & `63c06d0` — *Country-Based Currency Matrix & Live Conversion* (Dec 18 2026)
+- **4-Base Conversion Matrix (`CurrencyContext.jsx`):** Replaced flat USD-only rates with `BASE_CURRENCIES = ['THB', 'MYR', 'INR', 'USD']`, `DEFAULT_CURRENCY_MATRIX` (`buildMatrixFromUsdRates`), `normalizeMatrix()`, `loadStoredMatrix()`/`saveStoredMatrix()` (`plantrip_currency_matrix_v2`, migrating `plantrip_currency_rates_v1`), `getCountryDefaultCurrency()`, and direct `matrix[from][to]` lookup in `convertCurrencyAmount()` with USD cross-rate fallback.
+- **Tabbed Admin Currency Settings (`CurrencySettings.jsx`):** Simplified currency settings with 4 country base tabs (`THB`, `MYR`, `INR`, `USD`) and top-bar Save/Reset buttons.
+- **Country-Aware Package/Item Entry (`CurrencySelect.jsx`, `ContentShared.jsx`, `*Manager.jsx`):** Restricted `CurrencySelect` to the 4 `BASE_CURRENCIES`, updated `CountrySelect` to pass `(value, selectedCountry)` to `onChange`, and auto-selected `currency` from `getCountryDefaultCurrency(c.name || c.slug)` on new tour/package/hotel/transfer creation.
+- **Live Price Conversion Fix (`useCountryData.js`, `src/components/country/*`, `CountryPage.jsx`, `DestinationToursPage.jsx`):** Updated `normaliseCountry()` and item normalisers to pass `countryCurrency` and keep raw numeric `price` + `currency`, and updated all country/detail price renders to call `formatPrice(price, item.currency || data?.currency || 'USD')`. Also removed the unused local wishlist button from `DayTours.jsx`.
+
 ---
 
 ## 10. Bug Fixes and UI Improvements
@@ -687,8 +697,8 @@ Thorough code difference review confirms that between commits `159932f` and `fc0
 | **Admin Countries Manager** | ✅ 100% Production Ready | Live API (`/api/admin/countries`) | Country CRUD with flags, currency symbols, descriptions. |
 | **Admin Reviews Manager** | ✅ 100% Production Ready | Live API (`/api/admin/reviews`) | Customer reviews moderation (Approve, Reject, Delete). |
 | **Admin Profile Settings** | ✅ 100% Production Ready | Live API (`/api/admin/profile/*`) | Display name update, password modification. |
-| **Admin Currency & Rates** | ⚠️ Client-Only Storage | `localStorage` (`CurrencySettings.jsx`) | Backend endpoints (`/api/currency-rates`, `/api/admin/currency-rates`) are implemented in Laravel; frontend sync wiring pending. |
-| **Multi-Currency & i18n** | ✅ Implemented | `CurrencyContext` + `LanguageContext` | 9 currencies + 13 languages persisted in `localStorage`. |
+| **Admin Currency & Rates** | ⚠️ Client-Only Storage | `localStorage` (`CurrencySettings.jsx`) | Backend matrix endpoints (`/api/currency-rates`, `/api/admin/currency-rates`) are implemented in Laravel; frontend sync wiring pending. |
+| **Multi-Currency & i18n** | ✅ Implemented | `CurrencyContext` + `LanguageContext` | 4-base × 9-target matrix (`localStorage`) + 13 languages persisted in `localStorage`. |
 | **Admin Homepage Manager** | ✅ 100% Production Ready | Live API + localStorage (`homepageService`)| Visual toggle and reorder for hero, carousel, and tours. |
 | **User Dashboard** | ⚠️ Partial Shell | Static / Mock | Shows trip count placeholders. Sub-routes not yet built. |
 | **Informational Pages** | ⚠️ Coming Soon Stubs | Static | `AboutPage`, `ContactPage`, `FaqPage`, `PrivacyPage`, `TermsPage`, `CookiesPage`. |
@@ -711,9 +721,10 @@ Thorough code difference review confirms that between commits `159932f` and `fc0
 ### 4. Informational Static Pages
 - **Issue:** Pages for `AboutPage`, `ContactPage`, `FaqPage`, `PrivacyPage`, `TermsPage`, and `CookiesPage` currently display "Coming Soon" placeholder messages and should be populated with actual corporate copy.
 
-### 5. Frontend-Backend Currency & Auth Wiring Follow-Ups
-- **Exchange Rate Sync:** [`CurrencyContext.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/context/CurrencyContext.jsx) and [`CurrencySettings.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/CurrencySettings.jsx) currently store exchange rates only in `localStorage` and are not yet wired to `GET /api/currency-rates` / `PUT /api/admin/currency-rates` / `POST /api/admin/currency-rates/reset`.
+### 5. Frontend-Backend Currency, Auth & Selector Follow-Ups
+- **Exchange Rate Matrix Sync:** [`CurrencyContext.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/context/CurrencyContext.jsx) and [`CurrencySettings.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/CurrencySettings.jsx) currently store the 4-base conversion matrix only in `localStorage` (`plantrip_currency_matrix_v2`) and are not yet wired to `GET /api/currency-rates` / `PUT /api/admin/currency-rates` / `POST /api/admin/currency-rates/reset`.
 - **Booking Token & Offline Transfer Currency:** [`BookingPage.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/pages/BookingPage.jsx#L160) submits `/api/bookings` via `publicPost` (which does not send the `Authorization: Bearer` header, leaving `user_id` unset even though `/book-trip` requires login), [`TransferDetail.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/country/TransferDetail.jsx#L168) offline booking hardcodes `currency: 'USD'`, and [`BookingsList.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/BookingsList.jsx#L119-L122) still renders `$` instead of `booking.currency`.
+- **`DestinationSelect` Lookup Typo:** In [`ContentShared.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/content/ContentShared.jsx#L134), `DestinationSelect`'s `onChange` calls `countries.find(...)` instead of `destinations.find(...)` when resolving the second `selected` callback argument.
 
 ---
 
@@ -782,10 +793,10 @@ npm run preview
 | [`src/components/country/TransferDetail.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/components/country/TransferDetail.jsx) | `TransferDetail` | Transfer booking engine with vehicle fleet, live promo check, and instant booking submission. |
 | [`src/pages/BookingPage.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/BookingPage.jsx) | `BookingPage` | 3-step checkout engine connected to live `/api/promo-codes/validate` and `POST /api/bookings`. |
 | [`src/pages/EnquiryPage.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/EnquiryPage.jsx) | `EnquiryPage` | Bespoke trip inquiry form submitting to `POST /api/enquiries` with full-screen success overlay. |
-| [`src/context/CurrencyContext.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/context/CurrencyContext.jsx) | `CurrencyProvider`, `useCurrency` | 9-currency exchange rates, price parsing, conversion, and formatting helpers. |
+| [`src/context/CurrencyContext.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/context/CurrencyContext.jsx) | `CurrencyProvider`, `useCurrency` | 4-base × 9-target conversion matrix, country currency defaults, price parsing, and formatting helpers. |
 | [`src/context/LanguageContext.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/context/LanguageContext.jsx) | `LanguageProvider`, `useLanguage` | 13-language translation provider (`t()`) and automatic HTML `lang`/`dir` sync. |
 | [`src/i18n/translations.js`](file:///d:/eurasia/PlanTripOnline-Frontend/src/i18n/translations.js) | `LANGUAGES`, `TRANSLATIONS` | Static i18n dictionaries covering 13 languages including RTL Arabic. |
 | [`src/components/layout/CurrencyLanguageSwitcher.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/layout/CurrencyLanguageSwitcher.jsx) | `CurrencyLanguageSwitcher` | Header/checkout dropdown switching active currency and UI language. |
-| [`src/components/admin/CurrencySettings.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/CurrencySettings.jsx) | `CurrencySettings` | Admin panel for editing/resetting USD exchange rates with live preview. |
-| [`src/components/admin/content/CurrencySelect.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/content/CurrencySelect.jsx) | `CurrencySelect` | Currency selector component used across catalog item forms. |
+| [`src/components/admin/CurrencySettings.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/CurrencySettings.jsx) | `CurrencySettings` | Tabbed admin panel (`THB`, `MYR`, `INR`, `USD`) for editing/resetting the conversion matrix. |
+| [`src/components/admin/content/CurrencySelect.jsx`](file:///d:/eurasia/PlanTripOnline-Frontend/src/components/admin/content/CurrencySelect.jsx) | `CurrencySelect` | 4-base currency selector (`THB`, `MYR`, `INR`, `USD`) used across catalog item forms. |
 | [`src/pages/LoginPage.jsx`](file:///e:/Eurasia%20Holidays/plantrip/PlanTripOnline-Frontend/src/pages/LoginPage.jsx) | `LoginPage` | Auth sign-in with interactive animated eye pupil, session expired notice, and role-based redirect. |
