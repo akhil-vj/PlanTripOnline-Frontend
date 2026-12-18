@@ -9,8 +9,8 @@ import {
 const BASE_META = {
   THB: { flag: '🇹🇭', country: 'Thailand', label: 'Thailand Base (THB ฿)' },
   MYR: { flag: '🇲🇾', country: 'Malaysia', label: 'Malaysia Base (MYR RM)' },
-  INR: { flag: '🇮🇳', country: 'India',    label: 'India Base (INR ₹)' },
-  USD: { flag: '💵', country: 'Global',   label: 'Global Base (USD $)' },
+  INR: { flag: '🇮🇳', country: 'India', label: 'India Base (INR ₹)' },
+  USD: { flag: '💵', country: 'Global', label: 'Global Base (USD $)' },
 };
 
 function matrixToDraft(matrix) {
@@ -30,7 +30,6 @@ export default function CurrencySettings() {
   const [activeBase, setActiveBase] = useState('THB');
   const [draft, setDraft] = useState(() => matrixToDraft(ratesMatrix));
   const [savedMsg, setSavedMsg] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
   const [dirty, setDirty] = useState(false);
 
   const priorityList = CURRENCIES.filter(c => c.priority);
@@ -38,7 +37,6 @@ export default function CurrencySettings() {
 
   const handleChange = (base, targetCode, value) => {
     setSavedMsg('');
-    setErrorMsg('');
     setDirty(true);
     setDraft(prev => ({
       ...prev,
@@ -51,20 +49,7 @@ export default function CurrencySettings() {
 
   const handleSave = (e) => {
     e.preventDefault();
-    setErrorMsg('');
     setSavedMsg('');
-
-    for (const base of BASE_CURRENCIES) {
-      for (const target of CURRENCIES) {
-        if (target.code === base) continue;
-        const num = parseFloat(draft[base]?.[target.code]);
-        if (!Number.isFinite(num) || num <= 0) {
-          setErrorMsg(`Please enter a valid positive rate for 1 ${base} → ${target.code} (${target.name}).`);
-          setActiveBase(base);
-          return;
-        }
-      }
-    }
 
     const updated = updateRatesMatrix(draft);
     setDraft(matrixToDraft(updated));
@@ -75,7 +60,6 @@ export default function CurrencySettings() {
   const handleReset = () => {
     setDraft(matrixToDraft(DEFAULT_CURRENCY_MATRIX));
     updateRatesMatrix(DEFAULT_CURRENCY_MATRIX);
-    setErrorMsg('');
     setDirty(false);
     setSavedMsg('Rates reset to defaults.');
   };
@@ -146,9 +130,8 @@ export default function CurrencySettings() {
           overflow: 'hidden',
         }}>
           <input
-            type="number"
-            step="0.000001"
-            min="0.000001"
+            type="text"
+            inputMode="decimal"
             value={isSelf ? '1' : currentVal}
             disabled={isSelf}
             onChange={(e) => handleChange(activeBase, target.code, e.target.value)}
@@ -180,146 +163,131 @@ export default function CurrencySettings() {
   };
 
   return (
-    <form onSubmit={handleSave} style={{ maxWidth: 960 }}>
-      {/* Top Header with Simple Action Buttons */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'flex-start',
-        gap: 16,
-        flexWrap: 'wrap',
-        marginBottom: 18,
-      }}>
-        <div>
-          <h2 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>
-            Currency Conversion Settings
-          </h2>
-          <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '0.86rem' }}>
-            Set direct conversion rates for each country&apos;s base currency.
-          </p>
-        </div>
+      <form onSubmit={handleSave} noValidate style={{ maxWidth: 960 }}>
+        {/* Top Header with Simple Action Buttons */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'flex-start',
+          gap: 16,
+          flexWrap: 'wrap',
+          marginBottom: 18,
+        }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>
+              Currency Conversion Settings
+            </h2>
+            <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '0.86rem' }}>
+              Set direct conversion rates for each country&apos;s base currency.
+            </p>
+          </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {dirty && (
-            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#d97706' }}>
-              Unsaved
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={handleReset}
-            style={{
-              padding: '8px 14px',
-              borderRadius: 8,
-              border: '1px solid #cbd5e1',
-              background: '#fff',
-              color: '#475569',
-              fontWeight: 600,
-              fontSize: '0.84rem',
-              cursor: 'pointer',
-            }}
-          >
-            Reset to Defaults
-          </button>
-          <button
-            type="submit"
-            style={{
-              padding: '8px 16px',
-              borderRadius: 8,
-              border: 'none',
-              background: '#ea580c',
-              color: '#fff',
-              fontWeight: 700,
-              fontSize: '0.84rem',
-              cursor: 'pointer',
-            }}
-          >
-            Save Conversion Rates
-          </button>
-        </div>
-      </div>
-
-      {/* Country Base Currency Tabs */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, marginBottom: 16 }}>
-        {BASE_CURRENCIES.map(base => {
-          const meta = BASE_META[base];
-          const isActive = activeBase === base;
-          return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {dirty && (
+              <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#d97706' }}>
+                Unsaved
+              </span>
+            )}
             <button
-              key={base}
               type="button"
-              onClick={() => { setActiveBase(base); setSavedMsg(''); setErrorMsg(''); }}
+              onClick={handleReset}
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '10px 12px',
-                borderRadius: 10,
-                border: isActive ? '2px solid #ea580c' : '1px solid #e2e8f0',
-                background: isActive ? '#fff7ed' : '#fff',
-                color: isActive ? '#9a3412' : '#334155',
+                padding: '8px 14px',
+                borderRadius: 8,
+                border: '1px solid #cbd5e1',
+                background: '#fff',
+                color: '#475569',
+                fontWeight: 600,
+                fontSize: '0.84rem',
                 cursor: 'pointer',
-                textAlign: 'left',
-                transition: 'all 0.15s ease',
               }}
             >
-              <span style={{ fontSize: '1.25rem', lineHeight: 1 }}>{meta.flag}</span>
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '0.88rem' }}>{base}</div>
-                <div style={{ fontSize: '0.73rem', opacity: 0.85 }}>{meta.country}</div>
-              </div>
+              Reset to Defaults
             </button>
-          );
-        })}
-      </div>
-
-      {savedMsg && (
-        <div style={{
-          padding: '10px 14px',
-          borderRadius: 10,
-          background: '#f0fdf4',
-          border: '1px solid #bbf7d0',
-          color: '#166534',
-          fontWeight: 600,
-          fontSize: '0.86rem',
-          marginBottom: 14,
-        }}>
-          ✓ {savedMsg}
+            <button
+              type="submit"
+              style={{
+                padding: '8px 16px',
+                borderRadius: 8,
+                border: 'none',
+                background: '#ea580c',
+                color: '#fff',
+                fontWeight: 700,
+                fontSize: '0.84rem',
+                cursor: 'pointer',
+              }}
+            >
+              Save Conversion Rates
+            </button>
+          </div>
         </div>
-      )}
 
-      {errorMsg && (
-        <div style={{
-          padding: '10px 14px',
-          borderRadius: 10,
-          background: '#fef2f2',
-          border: '1px solid #fecaca',
-          color: '#991b1b',
-          fontWeight: 600,
-          fontSize: '0.86rem',
-          marginBottom: 14,
-        }}>
-          {errorMsg}
+        {/* Country Base Currency Tabs */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, marginBottom: 16 }}>
+          {BASE_CURRENCIES.map(base => {
+            const meta = BASE_META[base];
+            const isActive = activeBase === base;
+            return (
+              <button
+                key={base}
+                type="button"
+                onClick={() => { setActiveBase(base); setSavedMsg(''); }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  border: isActive ? '2px solid #ea580c' : '1px solid #e2e8f0',
+                  background: isActive ? '#fff7ed' : '#fff',
+                  color: isActive ? '#9a3412' : '#334155',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <span style={{ fontSize: '1.25rem', lineHeight: 1 }}>{meta.flag}</span>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '0.88rem' }}>{base}</div>
+                  <div style={{ fontSize: '0.73rem', opacity: 0.85 }}>{meta.country}</div>
+                </div>
+              </button>
+            );
+          })}
         </div>
-      )}
 
-      <div style={cardStyle}>
-        <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
-          {BASE_META[activeBase].flag} {BASE_META[activeBase].label} — Priority Currencies
-        </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 10 }}>
-          {priorityList.map(renderRateRow)}
-        </div>
-      </div>
+        {savedMsg && (
+          <div style={{
+            padding: '10px 14px',
+            borderRadius: 10,
+            background: '#f0fdf4',
+            border: '1px solid #bbf7d0',
+            color: '#166534',
+            fontWeight: 600,
+            fontSize: '0.86rem',
+            marginBottom: 14,
+          }}>
+            ✓ {savedMsg}
+          </div>
+        )}
 
-      <div style={cardStyle}>
-        <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
-          {BASE_META[activeBase].flag} {BASE_META[activeBase].label} — Additional Customer Currencies
-        </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 10 }}>
-          {otherList.map(renderRateRow)}
+        <div style={cardStyle}>
+          <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
+            {BASE_META[activeBase].flag} {BASE_META[activeBase].label} — Priority Currencies
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 10 }}>
+            {priorityList.map(renderRateRow)}
+          </div>
         </div>
-      </div>
-    </form>
-  );
+
+        <div style={cardStyle}>
+          <h3 style={{ margin: '0 0 12px', fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
+            {BASE_META[activeBase].flag} {BASE_META[activeBase].label} — Additional Customer Currencies
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 10 }}>
+            {otherList.map(renderRateRow)}
+          </div>
+        </div>
+      </form>
+      );
 }
