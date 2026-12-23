@@ -50,6 +50,7 @@ export default function BookingPage() {
     price,
     childPrice,
     currency: itemCurrency,
+    rating,
     prefill,
     paymentMethod: initialPaymentMethod,
     cartItems,
