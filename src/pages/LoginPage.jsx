@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { apiFetch } from '../config/api';
+import { saveUserProfile } from '../utils/userProfile';
 
 export default function LoginPage() {
   const location = useLocation();
@@ -66,6 +67,7 @@ export default function LoginPage() {
           localStorage.setItem('userRole',   role);
           localStorage.setItem('userName',   data.user?.name || data.user?.full_name || formData.login_id);
           localStorage.setItem('userEmail',  data.user?.email || formData.login_id);
+          saveUserProfile(data.user || {}, formData.login_id);
 
           // Redirect back to intended page (e.g. /book-trip) or dashboard based on role
           const from = location.state?.from;

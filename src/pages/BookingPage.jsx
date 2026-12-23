@@ -4,6 +4,8 @@ import { Helmet } from 'react-helmet-async';
 import { publicPost } from '../config/api';
 import { useCurrency } from '../context/CurrencyContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useCart } from '../context/CartContext';
+import { getLoggedInUserProfile } from '../utils/userProfile';
 import CurrencyLanguageSwitcher from '../components/layout/CurrencyLanguageSwitcher';
 
 /* ── Child Age Popup ───────────────────────── */
@@ -41,32 +43,60 @@ function ChildAgePopup({ onAdd, onClose }) {
 export default function BookingPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { destination, country, image, price, childPrice, currency: itemCurrency, rating } = location.state || {};
+  const {
+    destination: stateDest,
+    country: stateCountry,
+    image: stateImage,
+    price,
+    childPrice,
+    currency: itemCurrency,
+    prefill,
+    paymentMethod: initialPaymentMethod,
+    cartItems,
+  } = location.state || {};
+  const isCartCheckout = Array.isArray(cartItems) && cartItems.length > 0;
+  const firstCart = isCartCheckout ? cartItems[0] : null;
+  const destination = isCartCheckout
+    ? (cartItems.length === 1 ? firstCart.title : `${cartItems.length} Trips in Your Cart`)
+    : stateDest;
+  const country = isCartCheckout ? firstCart?.country : stateCountry;
+  const image = isCartCheckout ? firstCart?.image : stateImage;
+
   const { currency, convert, formatAmount } = useCurrency();
   const { t } = useLanguage();
+  const { count: cartCount, openCart, addOrUpdateItem, clearCart } = useCart();
 
-  const [form, setForm] = useState({
-    firstName: '',
-    lastName: '',
-    telephone: '',
-    countryCode: '+91',
-    email: '',
-    whatsapp: '',
-    whatsappCode: '+91',
-    date: '',
-    adults: '2',
-    children: '0',
-    pickUp: '',
-    customPickup: '',
-    dropPoint: '',
-    customDrop: '',
-    promoCode: '',
-    specialRequests: '',
-    nationality: 'India',
+  const [form, setForm] = useState(() => {
+    const profile = getLoggedInUserProfile() || {};
+    const p = prefill || firstCart?.formState || {};
+    const fullName = p.fullName || profile.fullName || '';
+    const parts = fullName.trim().split(/\s+/).filter(Boolean);
+    return {
+      firstName: p.firstName || profile.firstName || parts[0] || '',
+      lastName: p.lastName || profile.lastName || (parts.length > 1 ? parts.slice(1).join(' ') : ''),
+      telephone: p.tel || profile.phone || '',
+      countryCode: p.tCode || profile.countryCode || '+91',
+      email: p.email || profile.email || '',
+      whatsapp: p.whatsapp || profile.whatsapp || '',
+      whatsappCode: p.wCode || p.cc || profile.countryCode || '+91',
+      date: p.date || p.selDate || p.arrDate || '',
+      adults: String(p.adults || '2'),
+      children: String(Array.isArray(p.kids) ? p.kids.length : (p.children || '0')),
+      pickUp: p.pickup || '',
+      customPickup: '',
+      dropPoint: p.dropPoint || p.dropPt || '',
+      customDrop: '',
+      promoCode: p.promo || '',
+      specialRequests: p.note || '',
+      nationality: p.nationality || profile.nationality || 'India',
+    };
   });
 
-  const [paymentMethod, setPaymentMethod] = useState('online');
-  const [kids, setKids] = useState([]);        // [{age}] — replaces form.children
+  const [paymentMethod, setPaymentMethod] = useState(initialPaymentMethod || 'online');
+  const [kids, setKids] = useState(() => {
+    const p = prefill || firstCart?.formState || {};
+    return Array.isArray(p.kids) ? p.kids : [];
+  });        // [{age}] — replaces form.children
   const [showKidPop, setShowKidPop] = useState(false);
   const [bookingRef, setBookingRef] = useState('');  // from backend
   const [promoApplied, setPromoApplied] = useState(false);
@@ -94,12 +124,19 @@ export default function BookingPage() {
   const calculations = useMemo(() => {
     const adultCount = parseInt(form.adults, 10) || 0;
     const childCount = kids.length;
-    const subtotal = Math.round(((adultCount * baseRatePerAdult) + (childCount * baseRatePerChild)) * 100) / 100;
+    const subtotal = isCartCheckout
+      ? Math.round(
+          cartItems.reduce(
+            (sum, item) => sum + convert(item.totalAmount || 0, item.currency || 'USD', currency),
+            0
+          ) * 100
+        ) / 100
+      : Math.round(((adultCount * baseRatePerAdult) + (childCount * baseRatePerChild)) * 100) / 100;
     const discount = promoApplied ? convert(promoDiscount, 'USD', currency) : 0;
     const taxes = Math.round((Math.max(0, subtotal - discount)) * 0.05 * 100) / 100; // 5% service & tax
     const total = Math.round(Math.max(0, subtotal - discount + taxes) * 100) / 100;
     return { adultCount, childCount, subtotal, discount, taxes, total };
-  }, [form.adults, kids, baseRatePerAdult, baseRatePerChild, promoApplied, promoDiscount, convert, currency]);
+  }, [isCartCheckout, cartItems, form.adults, kids, baseRatePerAdult, baseRatePerChild, promoApplied, promoDiscount, convert, currency]);
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -133,6 +170,43 @@ export default function BookingPage() {
     try {
       const pickup  = form.pickUp  === 'custom' ? form.customPickup : form.pickUp;
       const dropPt  = form.dropPoint === 'custom' ? form.customDrop : form.dropPoint;
+
+      if (isCartCheckout) {
+        let lastRef = '';
+        for (const item of cartItems) {
+          const itemConverted = convert(item.totalAmount || 0, item.currency || 'USD', currency);
+          const itemTax = Math.round(itemConverted * 0.05 * 100) / 100;
+          const res = await publicPost('/api/bookings', {
+            destination:    item.title || 'Trip',
+            country:        item.country || country || '',
+            first_name:     form.firstName,
+            last_name:      form.lastName,
+            email:          form.email,
+            phone:          form.telephone,
+            country_code:   form.countryCode,
+            whatsapp:       form.whatsapp,
+            nationality:    form.nationality,
+            travel_date:    item.summary?.date || form.date,
+            adults:         item.summary?.adults || parseInt(form.adults, 10) || 1,
+            children:       item.summary?.childrenCount ?? kids.length,
+            pick_up:        item.summary?.pickup || pickup,
+            drop_point:     item.formState?.dropPoint || dropPt,
+            special_requests: form.specialRequests,
+            payment_method: paymentMethod,
+            promo_code:     promoApplied ? form.promoCode : '',
+            subtotal:       itemConverted,
+            discount:       0,
+            taxes:          itemTax,
+            total_amount:   Math.round((itemConverted + itemTax) * 100) / 100,
+            currency,
+          });
+          if (res.booking_reference) lastRef = res.booking_reference;
+        }
+        if (lastRef) setBookingRef(lastRef);
+        clearCart();
+        return;
+      }
+
       const payload = {
         destination:    destination || 'Trip',
         country:        country || '',
@@ -163,6 +237,29 @@ export default function BookingPage() {
       console.warn('Booking API error (non-blocking):', err.message);
     }
   }
+
+  const handleSaveToCart = () => {
+    const rawTotal = ((parseInt(form.adults, 10) || 1) * (parseFloat(String(rawAdult).replace(/[^0-9.]/g, '')) || 120))
+      + (kids.length * (parseFloat(String(rawChild).replace(/[^0-9.]/g, '')) || 70));
+    addOrUpdateItem({
+      type: 'package',
+      title: destination || 'Custom Trip',
+      country: country || '',
+      image: image || '',
+      currency: sourceCurrency,
+      unitAdultPrice: rawAdult,
+      unitChildPrice: rawChild,
+      totalAmount: rawTotal,
+      summary: {
+        date: form.date,
+        adults: parseInt(form.adults, 10) || 1,
+        childrenCount: kids.length,
+        pickup: form.pickUp === 'custom' ? form.customPickup : form.pickUp,
+      },
+      formState: { ...form, kids },
+    });
+    openCart();
+  };
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
@@ -254,6 +351,49 @@ export default function BookingPage() {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <CurrencyLanguageSwitcher />
+          <button
+            type="button"
+            onClick={openCart}
+            aria-label={`Open booking cart (${cartCount} items)`}
+            style={{
+              position: 'relative',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: 38,
+              height: 38,
+              borderRadius: '50%',
+              border: '1px solid rgba(255,255,255,0.2)',
+              background: 'rgba(255,255,255,0.08)',
+              color: '#fff',
+              cursor: 'pointer',
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg>
+            {cartCount > 0 && (
+              <span style={{
+                position: 'absolute',
+                top: -4,
+                right: -4,
+                minWidth: 18,
+                height: 18,
+                padding: '0 5px',
+                borderRadius: 999,
+                background: '#f97316',
+                color: '#fff',
+                fontSize: '0.68rem',
+                fontWeight: 800,
+                lineHeight: '18px',
+                textAlign: 'center',
+              }}>
+                {cartCount}
+              </span>
+            )}
+          </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#34d399', fontSize: '0.82rem', fontWeight: 600, background: 'rgba(16, 185, 129, 0.1)', padding: '6px 14px', borderRadius: 20, border: '1px solid rgba(16, 185, 129, 0.2)' }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#34d399', display: 'inline-block' }}></span>
             {t('booking.sslSecured')}
@@ -1021,16 +1161,31 @@ export default function BookingPage() {
 
                   {/* Price Breakdown */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 20 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
-                      <span>{t('booking.adults')} ({calculations.adultCount} × {formatAmount(baseRatePerAdult, currency)})</span>
-                      <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatAmount(calculations.adultCount * baseRatePerAdult, currency)}</span>
-                    </div>
+                    {isCartCheckout ? (
+                      cartItems.map(item => (
+                        <div key={item.cartItemId} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', color: '#475569', gap: 8 }}>
+                          <span style={{ fontWeight: 600 }}>
+                            {item.title} ({item.summary?.adults || 1}A{item.summary?.childrenCount ? `, ${item.summary.childrenCount}C` : ''})
+                          </span>
+                          <span style={{ fontWeight: 700, color: '#1e293b', flexShrink: 0 }}>
+                            {formatAmount(convert(item.totalAmount || 0, item.currency || 'USD', currency), currency)}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
+                          <span>{t('booking.adults')} ({calculations.adultCount} × {formatAmount(baseRatePerAdult, currency)})</span>
+                          <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatAmount(calculations.adultCount * baseRatePerAdult, currency)}</span>
+                        </div>
 
-                    {calculations.childCount > 0 && (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
-                        <span>{t('booking.children')} ({calculations.childCount} × {formatAmount(baseRatePerChild, currency)})</span>
-                        <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatAmount(calculations.childCount * baseRatePerChild, currency)}</span>
-                      </div>
+                        {calculations.childCount > 0 && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#64748b' }}>
+                            <span>{t('booking.children')} ({calculations.childCount} × {formatAmount(baseRatePerChild, currency)})</span>
+                            <span style={{ fontWeight: 600, color: '#1e293b' }}>{formatAmount(calculations.childCount * baseRatePerChild, currency)}</span>
+                          </div>
+                        )}
+                      </>
                     )}
 
                     {promoApplied && (
@@ -1088,6 +1243,27 @@ export default function BookingPage() {
                   >
                     {paymentMethod === 'online' ? 'Proceed to Secure Payment ➔' : 'Confirm Offline Booking ➔'}
                   </button>
+
+                  {!isCartCheckout && (
+                    <button
+                      type="button"
+                      onClick={handleSaveToCart}
+                      style={{
+                        width: '100%',
+                        marginTop: 10,
+                        padding: '12px 0',
+                        borderRadius: 12,
+                        border: '2px solid #f97316',
+                        background: '#fff7ed',
+                        color: '#ea580c',
+                        fontWeight: 700,
+                        fontSize: '0.92rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      🛒 Save to Cart &amp; Browse More
+                    </button>
+                  )}
                 </div>
               </div>
 

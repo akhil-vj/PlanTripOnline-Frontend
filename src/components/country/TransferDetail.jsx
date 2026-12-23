@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { useOutletContext, useParams, useLocation, useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { publicPost } from '../../config/api';
+import { useCart } from '../../context/CartContext';
+import { getLoggedInUserProfile } from '../../utils/userProfile';
 import { normaliseTrf, useFreshDetailItem } from '../../hooks/useCountryData';
 
 const COUNTRY_CODES = ['+91','+1','+44','+61','+65','+60','+66','+971','+81','+49'];
@@ -60,6 +62,8 @@ export default function TransferDetail() {
   const { transferSlug } = useParams();
   const loc            = useLocation();
   const navigate       = useNavigate();
+  const { addOrUpdateItem, openCart } = useCart();
+  const editCartItem   = loc.state?.editCartItem;
 
   const contextTransfer = (data.transfers || []).find(t => t.id === transferSlug);
   const raw = useFreshDetailItem(
@@ -119,6 +123,89 @@ export default function TransferDetail() {
   const subtotal   = pp * adults + childRate * kids.length;
   const disc       = promoOk ? Math.round(subtotal * 0.1) : 0;
   const total      = subtotal - disc;
+
+  useEffect(() => {
+    if (editCartItem?.formState) {
+      const f = editCartItem.formState;
+      if (f.fullName !== undefined) setFullName(f.fullName);
+      if (f.cc !== undefined) setCC(f.cc);
+      if (f.whatsapp !== undefined) setWhatsapp(f.whatsapp);
+      if (f.email !== undefined) setEmail(f.email);
+      if (f.startDest !== undefined) setStartDest(f.startDest);
+      if (f.endDest !== undefined) setEndDest(f.endDest);
+      if (f.pickup !== undefined) setPickup(f.pickup);
+      if (f.dropPt !== undefined) setDropPt(f.dropPt);
+      if (f.vehicle !== undefined) setVehicle(f.vehicle);
+      if (f.adults != null) setAdults(f.adults);
+      if (Array.isArray(f.kids)) setKids(f.kids);
+      if (f.selDate !== undefined) setDate(f.selDate);
+      if (f.flightNo !== undefined) setFlightNo(f.flightNo);
+      if (f.flightType !== undefined) setFlightType(f.flightType);
+      if (f.flightTime !== undefined) setFlightTime(f.flightTime);
+      if (f.pickupTime !== undefined) setPickupTime(f.pickupTime);
+      if (f.rep !== undefined) setRep(f.rep);
+      if (f.promo !== undefined) setPromo(f.promo);
+      if (f.promoOk !== undefined) setPromoOk(f.promoOk);
+      return;
+    }
+    const profile = getLoggedInUserProfile();
+    if (profile) {
+      if (profile.fullName) setFullName(prev => prev || profile.fullName);
+      if (profile.email) setEmail(prev => prev || profile.email);
+      if (profile.whatsapp) setWhatsapp(prev => prev || profile.whatsapp);
+      if (profile.countryCode) setCC(profile.countryCode);
+    }
+  }, [editCartItem]);
+
+  function handleAddToCart() {
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { from: loc } });
+      return;
+    }
+    addOrUpdateItem({
+      cartItemId: editCartItem?.cartItemId,
+      type: 'transfer',
+      title: raw?.title || 'Transfer',
+      country: data.name,
+      countrySlug: data.slug,
+      itemSlug: raw?.id || transferSlug,
+      routePath: `/${data.slug}/transfers/${raw?.id || transferSlug}`,
+      image: raw?.image,
+      currency: raw?.currency || data?.currency || 'USD',
+      unitAdultPrice: pp,
+      unitChildPrice: childRate,
+      totalAmount: total,
+      summary: {
+        date: selDate,
+        adults,
+        childrenCount: kids.length,
+        pickup: pickup || startDest,
+        vehicle,
+      },
+      formState: {
+        fullName,
+        cc,
+        whatsapp,
+        email,
+        startDest,
+        endDest,
+        pickup,
+        dropPt,
+        vehicle,
+        adults,
+        kids,
+        selDate,
+        flightNo,
+        flightType,
+        flightTime,
+        pickupTime,
+        rep,
+        promo,
+        promoOk,
+      },
+    });
+    openCart();
+  }
 
   function validate() {
     const e = {};
@@ -822,6 +909,23 @@ export default function TransferDetail() {
               </button>
               <button type="button" className="td2-btn-wait" onClick={goOffline}>
                 ⏳ Wait for Confirmation
+              </button>
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                style={{
+                  width: '100%',
+                  padding: '12px 16px',
+                  borderRadius: 12,
+                  border: '2px solid #f97316',
+                  background: '#fff7ed',
+                  color: '#ea580c',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                  cursor: 'pointer',
+                }}
+              >
+                {editCartItem ? '✓ Update Saved Cart Item' : '🛒 Add to Cart & Browse More'}
               </button>
             </div>
             <div className="td2-trust">🔒 Free cancellation · Instant booking</div>

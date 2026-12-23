@@ -3,6 +3,8 @@ import { useOutletContext, useParams, useNavigate, useLocation, Link } from 'rea
 import { Helmet } from 'react-helmet-async';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useCart } from '../../context/CartContext';
+import { getLoggedInUserProfile } from '../../utils/userProfile';
 import { normaliseTour, useFreshDetailItem } from '../../hooks/useCountryData';
 
 /* ── Shared Child Age Popup ─────────────────────── */
@@ -108,6 +110,46 @@ export default function TourDetail() {
   const [errors,    setErrors]    = useState({});
   const { formatPrice } = useCurrency();
   const { t } = useLanguage();
+  const { addOrUpdateItem, openCart } = useCart();
+
+  const editCartItem = location.state?.editCartItem;
+
+  useEffect(() => {
+    if (editCartItem?.formState) {
+      const f = editCartItem.formState;
+      setShowBooking(true);
+      if (f.adults != null) setAdults(f.adults);
+      if (Array.isArray(f.kids)) setKids(f.kids);
+      if (f.selDate !== undefined) setSelDate(f.selDate);
+      if (f.pickup !== undefined) setPickup(f.pickup);
+      if (f.dropPoint !== undefined) setDrop(f.dropPoint);
+      if (f.promo !== undefined) setPromo(f.promo);
+      if (f.promoApplied !== undefined) setPromoApplied(f.promoApplied);
+      if (Array.isArray(f.selectedAddons)) setSelectedAddons(f.selectedAddons);
+      if (f.firstName !== undefined) setFirstName(f.firstName);
+      if (f.lastName !== undefined) setLastName(f.lastName);
+      if (f.nationality !== undefined) setNation(f.nationality);
+      if (f.email !== undefined) setEmail(f.email);
+      if (f.whatsapp !== undefined) setWhatsapp(f.whatsapp);
+      if (f.wCode !== undefined) setWCode(f.wCode);
+      if (f.tel !== undefined) setTel(f.tel);
+      if (f.tCode !== undefined) setTCode(f.tCode);
+      return;
+    }
+    const profile = getLoggedInUserProfile();
+    if (profile) {
+      if (profile.firstName) setFirstName(prev => prev || profile.firstName);
+      if (profile.lastName) setLastName(prev => prev || profile.lastName);
+      if (profile.email) setEmail(prev => prev || profile.email);
+      if (profile.whatsapp) setWhatsapp(prev => prev || profile.whatsapp);
+      if (profile.phone) setTel(prev => prev || profile.phone);
+      if (profile.countryCode) {
+        setWCode(profile.countryCode);
+        setTCode(profile.countryCode);
+      }
+      if (profile.nationality) setNation(profile.nationality);
+    }
+  }, [editCartItem]);
 
   const TABS = [
     { id: 'overview',   label: 'Overview' },
@@ -150,6 +192,54 @@ export default function TourDetail() {
     if (!pickup.trim()) e.pickup = 'Enter pick-up hotel';
     setErrors(e);
     return Object.keys(e).length === 0;
+  }
+
+  function handleAddToCart() {
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+    addOrUpdateItem({
+      cartItemId: editCartItem?.cartItemId,
+      type: 'tour',
+      title: tour.title,
+      country: data.name,
+      countrySlug: data.slug,
+      itemSlug: tour.id,
+      routePath: `/${data.slug}/tours/${tour.id}`,
+      image: tour.image,
+      currency: tour.currency || data?.currency || 'USD',
+      unitAdultPrice: tour.adultPrice,
+      unitChildPrice: tour.childPrice,
+      totalAmount: total,
+      summary: {
+        date: selDate,
+        adults,
+        childrenCount: kids.length,
+        pickup,
+        dropPoint,
+        addonsCount: selectedAddons.length,
+      },
+      formState: {
+        adults,
+        kids,
+        selDate,
+        pickup,
+        dropPoint,
+        promo,
+        promoApplied,
+        selectedAddons,
+        firstName,
+        lastName,
+        nationality,
+        email,
+        whatsapp,
+        wCode,
+        tel,
+        tCode,
+      },
+    });
+    openCart();
   }
 
   function handlePaymentOnline(e) {
@@ -763,6 +853,24 @@ export default function TourDetail() {
                   <button type="button" className="td-btn-online" onClick={handlePaymentOnline}>💳 Go to Payment Online</button>
                   <button type="button" className="td-btn-offline" onClick={handleOffline}>📋 Continue with Offline</button>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  style={{
+                    width: '100%',
+                    marginTop: 10,
+                    padding: '12px 16px',
+                    borderRadius: 12,
+                    border: '2px solid #f97316',
+                    background: '#fff7ed',
+                    color: '#ea580c',
+                    fontWeight: 700,
+                    fontSize: '0.92rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {editCartItem ? '✓ Update Saved Cart Item' : '🛒 Add to Cart & Browse More'}
+                </button>
 
               </form>
             </div>

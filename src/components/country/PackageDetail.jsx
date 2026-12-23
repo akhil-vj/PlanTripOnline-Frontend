@@ -3,6 +3,8 @@ import { useOutletContext, useParams, useLocation, useNavigate } from 'react-rou
 import { Helmet } from 'react-helmet-async';
 import { useCurrency } from '../../context/CurrencyContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useCart } from '../../context/CartContext';
+import { getLoggedInUserProfile } from '../../utils/userProfile';
 import { normalisePkg, useFreshDetailItem } from '../../hooks/useCountryData';
 
 /* ── Child Age Popup ───────────────────────────────── */
@@ -80,6 +82,8 @@ export default function PackageDetail() {
   const navigate       = useNavigate();
   const { formatPrice } = useCurrency();
   const { t } = useLanguage();
+  const { addOrUpdateItem, openCart } = useCart();
+  const editCartItem = location.state?.editCartItem;
 
   const contextPkg = (data.tourPackages || []).find(p => p.id === packageSlug);
   const rawPkg = useFreshDetailItem(
@@ -120,6 +124,95 @@ export default function PackageDetail() {
   const adultTotal = pkg ? pkg.basePrice * adults : 0;
   const childTotal = pkg ? pkg.childPrice * kids.length : 0;
   const total      = adultTotal + childTotal;
+
+  useEffect(() => {
+    if (editCartItem?.formState) {
+      const f = editCartItem.formState;
+      setShowBooking(true);
+      if (f.firstName !== undefined) setFirstName(f.firstName);
+      if (f.lastName !== undefined) setLastName(f.lastName);
+      if (f.nationality !== undefined) setNation(f.nationality);
+      if (f.adults != null) setAdults(f.adults);
+      if (Array.isArray(f.kids)) setKids(f.kids);
+      if (f.arrDate !== undefined) setArrDate(f.arrDate);
+      if (f.depDate !== undefined) setDepDate(f.depDate);
+      if (f.email !== undefined) setEmail(f.email);
+      if (f.whatsapp !== undefined) setWhatsapp(f.whatsapp);
+      if (f.wCode !== undefined) setWCode(f.wCode);
+      if (f.tel !== undefined) setTel(f.tel);
+      if (f.tCode !== undefined) setTCode(f.tCode);
+      if (f.arrFlight !== undefined) setArrFlight(f.arrFlight);
+      if (f.arrAirport !== undefined) setArrAirport(f.arrAirport);
+      if (f.depFlight !== undefined) setDepFlight(f.depFlight);
+      if (f.depAirport !== undefined) setDepAirport(f.depAirport);
+      if (f.roomType !== undefined) setRoomType(f.roomType);
+      if (f.hotelPref !== undefined) setHotelPref(f.hotelPref);
+      if (f.note !== undefined) setNote(f.note);
+      return;
+    }
+    const profile = getLoggedInUserProfile();
+    if (profile) {
+      if (profile.firstName) setFirstName(prev => prev || profile.firstName);
+      if (profile.lastName) setLastName(prev => prev || profile.lastName);
+      if (profile.email) setEmail(prev => prev || profile.email);
+      if (profile.whatsapp) setWhatsapp(prev => prev || profile.whatsapp);
+      if (profile.phone) setTel(prev => prev || profile.phone);
+      if (profile.countryCode) {
+        setWCode(profile.countryCode);
+        setTCode(profile.countryCode);
+      }
+      if (profile.nationality) setNation(profile.nationality);
+    }
+  }, [editCartItem]);
+
+  function handleAddToCart() {
+    if (!localStorage.getItem('token')) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+    addOrUpdateItem({
+      cartItemId: editCartItem?.cartItemId,
+      type: 'package',
+      title: pkg.title,
+      country: data.name,
+      countrySlug: data.slug,
+      itemSlug: pkg.id,
+      routePath: `/${data.slug}/package/${pkg.id}`,
+      image: pkg.image,
+      currency: pkg.currency || data?.currency || 'USD',
+      unitAdultPrice: pkg.basePrice,
+      unitChildPrice: pkg.childPrice,
+      totalAmount: total,
+      summary: {
+        date: arrDate ? (depDate ? `${arrDate} → ${depDate}` : arrDate) : '',
+        adults,
+        childrenCount: kids.length,
+        pickup: arrAirport || '',
+      },
+      formState: {
+        firstName,
+        lastName,
+        nationality,
+        adults,
+        kids,
+        arrDate,
+        depDate,
+        email,
+        whatsapp,
+        wCode,
+        tel,
+        tCode,
+        arrFlight,
+        arrAirport,
+        depFlight,
+        depAirport,
+        roomType,
+        hotelPref,
+        note,
+      },
+    });
+    openCart();
+  }
 
   function validate() {
     const e = {};
@@ -651,6 +744,24 @@ export default function PackageDetail() {
 
                 <button type="submit" className="pd-confirm-btn">
                   ✅ Confirm the Order
+                </button>
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  style={{
+                    width: '100%',
+                    marginTop: 10,
+                    padding: '12px 16px',
+                    borderRadius: 12,
+                    border: '2px solid #f97316',
+                    background: '#fff7ed',
+                    color: '#ea580c',
+                    fontWeight: 700,
+                    fontSize: '0.92rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {editCartItem ? '✓ Update Saved Cart Item' : '🛒 Add to Cart & Browse More'}
                 </button>
 
               </form>

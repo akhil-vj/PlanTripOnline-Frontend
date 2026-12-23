@@ -3,6 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { brandInfo, contactInfo, featuredCountries } from '../../data/global';
 import CurrencyLanguageSwitcher from './CurrencyLanguageSwitcher';
 import { useLanguage } from '../../context/LanguageContext';
+import { useCart } from '../../context/CartContext';
+import { clearUserAuth } from '../../utils/userProfile';
 import '../../styles/header.css';
 
 // Known country slugs for detection
@@ -26,6 +28,7 @@ export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useLanguage();
+  const { count: cartCount, openCart } = useCart();
 
   // Detect if we're on a country page
   const pathSegments = location.pathname.split('/').filter(Boolean);
@@ -60,7 +63,7 @@ export default function Header() {
   }, []);
 
   const handleLogout = () => {
-    ['token', 'userRole', 'userName', 'userEmail'].forEach(k => localStorage.removeItem(k));
+    clearUserAuth();
     setIsLoggedIn(false);
     navigate('/');
   };
@@ -170,6 +173,20 @@ export default function Header() {
 
           <div className="header-right">
             <CurrencyLanguageSwitcher />
+            <button
+              type="button"
+              className="pt-cart-btn"
+              onClick={openCart}
+              aria-label={`Open booking cart (${cartCount} items)`}
+              title="Booking Cart"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="9" cy="21" r="1" />
+                <circle cx="20" cy="21" r="1" />
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+              </svg>
+              {cartCount > 0 && <span className="pt-cart-badge">{cartCount}</span>}
+            </button>
             <button className="enquire-button" onClick={() => navigate('/enquiry')}>
               {t('nav.enquire')}
             </button>
@@ -271,8 +288,21 @@ export default function Header() {
           ))}
 
           <div className="mobile-login-section">
-            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
               <CurrencyLanguageSwitcher compact />
+              <button
+                type="button"
+                className="pt-cart-btn"
+                onClick={() => { setMobileMenuOpen(false); openCart(); }}
+                aria-label={`Open booking cart (${cartCount} items)`}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="9" cy="21" r="1" />
+                  <circle cx="20" cy="21" r="1" />
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                </svg>
+                {cartCount > 0 && <span className="pt-cart-badge">{cartCount}</span>}
+              </button>
             </div>
             <button className="mobile-enquire-button" onClick={() => navigate('/enquiry')}>{t('nav.enquire')}</button>
             {isLoggedIn ? (

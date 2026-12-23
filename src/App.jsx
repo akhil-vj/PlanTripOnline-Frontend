@@ -29,6 +29,7 @@ import TourDetail from './components/country/TourDetail'
 import TransferDetail from './components/country/TransferDetail'
 import PackageDetail from './components/country/PackageDetail'
 import ScrollToTop from './components/ScrollToTop'
+import BookingCartDrawer from './components/layout/BookingCartDrawer'
 import PlanTripPage from './pages/PlanTripPage'
 import DestinationToursPage from './pages/DestinationToursPage'
 import BookingPage from './pages/BookingPage'
@@ -37,6 +38,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
+      <BookingCartDrawer />
       <Routes>
         {/* Auth and Dashboard Routes without Header/Footer */}
         <Route path="login" element={<LoginPage />} />
