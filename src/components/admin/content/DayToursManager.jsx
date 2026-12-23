@@ -8,7 +8,7 @@ import {
   SectionHeading, RepeaterList, StringListInput, parseCSV,
 } from './ContentShared';
 import CurrencySelect from './CurrencySelect';
-import { getCountryDefaultCurrency } from '../../../context/CurrencyContext';
+import { getCountryDefaultCurrency, CURRENCY_MAP } from '../../../context/CurrencyContext';
 
 const toList = val => Array.isArray(val) ? val : (typeof val === 'string' && val.trim() ? val.split('\n').map(s => s.trim()).filter(Boolean) : []);
 const cleanList = arr => (Array.isArray(arr) ? arr.map(s => String(s).trim()).filter(Boolean) : []);
@@ -146,7 +146,7 @@ function TourForm({ initial = {}, onSave, saving, msg }) {
           emptyItem={idx => ({ id: `addon-${Date.now()}-${idx}`, label: '', price: '' })}
           fields={[
             { key: 'label', placeholder: 'Photographer / Lunch upgrade' },
-            { key: 'price', type: 'number', placeholder: '30', width: '110px', prefix: '+$' },
+            { key: 'price', type: 'number', placeholder: '30', width: '110px', prefix: `+${CURRENCY_MAP[d.currency || 'USD']?.symbol || '$'}` },
           ]}
         />
       </Field>

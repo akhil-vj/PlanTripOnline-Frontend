@@ -258,7 +258,7 @@ export default function TourDetail() {
         childPrice: tour.childPrice,
         currency: tour.currency || data?.currency || 'USD',
         rating: tour.rating,
-        prefill: { firstName, lastName, email, whatsapp: `${wCode}${whatsapp}`, tel: `${tCode}${tel}`, date: selDate, adults, children, pickup, dropPoint, nationality, promo, total },
+        prefill: { firstName, lastName, email, whatsapp: `${wCode}${whatsapp}`, tel: `${tCode}${tel}`, date: selDate, adults, kids, children: kids.length, pickup, dropPoint, nationality, promo, total },
         paymentMethod: 'online',
       }
     });
@@ -279,7 +279,7 @@ export default function TourDetail() {
         price: tour.adultPrice,
         childPrice: tour.childPrice,
         currency: tour.currency || data?.currency || 'USD',
-        prefill: { firstName, lastName, email, whatsapp: `${wCode}${whatsapp}`, tel: `${tCode}${tel}`, date: selDate, adults, children, pickup, dropPoint, nationality, promo, total },
+        prefill: { firstName, lastName, email, whatsapp: `${wCode}${whatsapp}`, tel: `${tCode}${tel}`, date: selDate, adults, kids, children: kids.length, pickup, dropPoint, nationality, promo, total },
         paymentMethod: 'offline',
       }
     });

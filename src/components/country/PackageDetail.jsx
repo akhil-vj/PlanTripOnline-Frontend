@@ -224,8 +224,7 @@ export default function PackageDetail() {
     return Object.keys(e).length === 0;
   }
 
-  function handleConfirm(e) {
-    e.preventDefault();
+  function submitPackageBooking(method = 'online') {
     if (!validate()) return;
     if (!localStorage.getItem('token')) {
       navigate('/login', { state: { from: location } });
@@ -239,10 +238,15 @@ export default function PackageDetail() {
         price: pkg.basePrice,
         childPrice: pkg.childPrice,
         currency: pkg.currency || data?.currency || 'USD',
-        prefill: { firstName, lastName, nationality, adults, children, arrDate, depDate, email, whatsapp:`${wCode}${whatsapp}`, tel:`${tCode}${tel}`, arrFlight, arrAirport, depFlight, depAirport, roomType, hotelPref, note, total },
-        paymentMethod: 'online',
+        prefill: { firstName, lastName, nationality, adults, kids, children: kids.length, arrDate, depDate, email, whatsapp:`${wCode}${whatsapp}`, tel:`${tCode}${tel}`, arrFlight, arrAirport, depFlight, depAirport, roomType, hotelPref, note, total },
+        paymentMethod: method,
       }
     });
+  }
+
+  function handleConfirm(e) {
+    e.preventDefault();
+    submitPackageBooking('online');
   }
 
   if (!pkg) {
@@ -742,9 +746,27 @@ export default function PackageDetail() {
                   <div className="pd-price-row total"><span>Total</span><span style={{ color:'#f97316' }}>{formatPrice(total, pkg.currency || data?.currency || 'USD')}</span></div>
                 </div>
 
-                <button type="submit" className="pd-confirm-btn">
-                  ✅ Confirm the Order
-                </button>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <button type="submit" className="pd-confirm-btn">
+                    💳 Pay Online Now
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => submitPackageBooking('offline')}
+                    style={{
+                      padding: '15px 12px',
+                      borderRadius: 12,
+                      border: '2px solid #0f172a',
+                      background: '#0f172a',
+                      color: '#ffffff',
+                      fontWeight: 800,
+                      fontSize: '0.95rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    🤝 Book Offline (Pay Later)
+                  </button>
+                </div>
                 <button
                   type="button"
                   onClick={handleAddToCart}

@@ -139,10 +139,12 @@ export const adminUpload = async (file) => {
   return res.json();
 };
 
-/** Public POST — for bookings, enquiries, promo validation */
+/** Public POST — for bookings, enquiries, promo validation (includes Bearer token if logged in) */
 export const publicPost = async (endpoint, body) => {
+  const token = localStorage.getItem('token');
   const res = await apiFetch(endpoint, {
     method: 'POST',
+    headers: token ? { 'Authorization': `Bearer ${token}` } : {},
     body: JSON.stringify(body),
   });
   if (!res.ok) {

@@ -1,6 +1,27 @@
 import { useState } from 'react';
 import { useAdminList } from '../../hooks/useAdminApi';
-import { adminPut, adminDelete } from '../../config/api';
+import { adminPut, adminDelete, publicPost } from '../../config/api';
+import { formatCurrencyAmount } from '../../context/CurrencyContext';
+
+const LOCAL_BOOKINGS_KEY = 'plantrip_local_bookings_v1';
+
+function loadLocalBookings() {
+  try {
+    const raw = localStorage.getItem(LOCAL_BOOKINGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalBookings(list) {
+  try {
+    localStorage.setItem(LOCAL_BOOKINGS_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 /* ── Shared helpers ─────────────────────────────────────────────────────────── */
 function Badge({ value, map }) {
@@ -43,6 +64,16 @@ function BookingPanel({ booking, onClose, onUpdate }) {
 
   async function handleSave() {
     setSaving(true); setSaveMsg('');
+    if (booking._localOnly) {
+      const updatedLocal = loadLocalBookings().map(b =>
+        b.id === booking.id ? { ...b, status, payment_status: payStatus, admin_notes: notes } : b
+      );
+      saveLocalBookings(updatedLocal);
+      setSaveMsg('✓ Saved locally');
+      onUpdate();
+      setSaving(false);
+      return;
+    }
     try {
       await adminPut(`/api/admin/bookings/${booking.id}`, {
         status, payment_status: payStatus, admin_notes: notes,
@@ -116,10 +147,11 @@ function BookingPanel({ booking, onClose, onUpdate }) {
           <div style={{ fontSize:'.72rem', fontWeight:800, color:'#94a3b8', textTransform:'uppercase',
             letterSpacing:'1px', margin:'16px 0 10px' }}>Payment</div>
           <Row label="Method"    value={booking.payment_method} />
-          <Row label="Subtotal"  value={booking.subtotal ? `$${booking.subtotal}` : null} />
-          <Row label="Discount"  value={booking.discount ? `-$${booking.discount}` : null} />
-          <Row label="Taxes"     value={booking.taxes ? `$${booking.taxes}` : null} />
-          <Row label="Total"     value={booking.total_amount ? `$${booking.total_amount}` : null} />
+          <Row label="Currency"  value={booking.currency || 'USD'} />
+          <Row label="Subtotal"  value={booking.subtotal != null ? formatCurrencyAmount(booking.subtotal, booking.currency || 'USD') : null} />
+          <Row label="Discount"  value={booking.discount ? `-${formatCurrencyAmount(booking.discount, booking.currency || 'USD')}` : null} />
+          <Row label="Taxes"     value={booking.taxes ? formatCurrencyAmount(booking.taxes, booking.currency || 'USD') : null} />
+          <Row label="Total"     value={booking.total_amount != null ? `${formatCurrencyAmount(booking.total_amount, booking.currency || 'USD')} ${booking.currency || 'USD'}` : null} />
           <Row label="Promo"     value={booking.promo_code} />
 
           {/* Admin controls */}
@@ -202,10 +234,40 @@ export default function BookingsList() {
   const [search,     setSearch]     = useState('');
   const [selected,   setSelected]   = useState(null);
   const [deleting,   setDeleting]   = useState(null);
+  const [localList,  setLocalList]  = useState(loadLocalBookings);
+  const [syncing,    setSyncing]    = useState(false);
 
-  const bookings = data?.bookings?.data ?? [];
+  const apiBookings = Array.isArray(data?.bookings?.data)
+    ? data.bookings.data
+    : (Array.isArray(data?.bookings) ? data.bookings : (Array.isArray(data?.data) ? data.data : []));
+  const bookings = [
+    ...localList.filter(lb => {
+      if (filters.status && lb.status !== filters.status) return false;
+      if (filters.payment_status && lb.payment_status !== filters.payment_status) return false;
+      return true;
+    }),
+    ...apiBookings,
+  ];
   const meta     = data?.bookings       ?? {};
   const stats    = data?.stats          ?? {};
+
+  async function handleSyncLocal() {
+    if (!localList.length) return;
+    setSyncing(true);
+    const remaining = [];
+    for (const lb of localList) {
+      try {
+        const { id: _id, booking_reference: _ref, created_at: _ca, _localOnly: _lo, ...payload } = lb;
+        await publicPost('/api/bookings', payload);
+      } catch {
+        remaining.push(lb);
+      }
+    }
+    saveLocalBookings(remaining);
+    setLocalList(remaining);
+    setSyncing(false);
+    refetch();
+  }
 
   // Client-side search
   const filtered = search.trim()
@@ -217,6 +279,12 @@ export default function BookingsList() {
 
   async function handleDelete(id) {
     if (!window.confirm('Delete this booking permanently?')) return;
+    if (String(id).startsWith('local-')) {
+      const next = loadLocalBookings().filter(b => b.id !== id);
+      saveLocalBookings(next);
+      setLocalList(next);
+      return;
+    }
     setDeleting(id);
     try {
       await adminDelete(`/api/admin/bookings/${id}`);
@@ -273,10 +341,16 @@ export default function BookingsList() {
             {f.opts.slice(1).map(o => <option key={o} value={o}>{o.charAt(0).toUpperCase()+o.slice(1)}</option>)}
           </select>
         ))}
-        <button onClick={refetch} style={{ padding:'9px 18px', background:'#f97316', color:'#fff',
+        <button onClick={() => { setLocalList(loadLocalBookings()); refetch(); }} style={{ padding:'9px 18px', background:'#f97316', color:'#fff',
           border:'none', borderRadius:10, fontSize:'.82rem', fontWeight:700, cursor:'pointer', fontFamily:'inherit' }}>
           ↻ Refresh
         </button>
+        {localList.length > 0 && (
+          <button onClick={handleSyncLocal} disabled={syncing} style={{ padding:'9px 14px', background:'#0f172a', color:'#fff',
+            border:'none', borderRadius:10, fontSize:'.82rem', fontWeight:700, cursor:'pointer', fontFamily:'inherit' }}>
+            {syncing ? 'Syncing…' : `↑ Sync ${localList.length} Local`}
+          </button>
+        )}
 
       </div>
 
@@ -317,10 +391,17 @@ export default function BookingsList() {
                       </td>
                       <td style={{ padding:'13px 14px', color:'#475569', textAlign:'center' }}>{b.adults}</td>
                       <td style={{ padding:'13px 14px', fontWeight:700, color:'#0f172a', whiteSpace:'nowrap' }}>
-                        ${Number(b.total_amount).toFixed(0)}
+                        {formatCurrencyAmount(b.total_amount || 0, b.currency || 'USD')} <span style={{ fontSize:'.68rem', color:'#64748b', fontWeight:600 }}>{b.currency || 'USD'}</span>
                       </td>
                       <td style={{ padding:'13px 14px' }}><Badge value={b.status} map={STATUS_MAP} /></td>
-                      <td style={{ padding:'13px 14px' }}><Badge value={b.payment_status} map={PAY_MAP} /></td>
+                      <td style={{ padding:'13px 14px' }}>
+                        <Badge value={b.payment_status} map={PAY_MAP} />
+                        {b.payment_method && (
+                          <div style={{ fontSize:'.68rem', color:'#64748b', fontWeight:700, textTransform:'uppercase', marginTop:3 }}>
+                            {b.payment_method}
+                          </div>
+                        )}
+                      </td>
                       <td style={{ padding:'13px 14px' }}>
                         <div style={{ display:'flex', gap:6 }}>
                           <button onClick={() => setSelected(b)} style={{

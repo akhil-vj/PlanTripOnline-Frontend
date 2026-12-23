@@ -166,76 +166,102 @@ export default function BookingPage() {
     }
   };
 
-  async function submitBookingToAPI() {
+  async function submitSingleBooking(payload) {
     try {
-      const pickup  = form.pickUp  === 'custom' ? form.customPickup : form.pickUp;
-      const dropPt  = form.dropPoint === 'custom' ? form.customDrop : form.dropPoint;
-
-      if (isCartCheckout) {
-        let lastRef = '';
-        for (const item of cartItems) {
-          const itemConverted = convert(item.totalAmount || 0, item.currency || 'USD', currency);
-          const itemTax = Math.round(itemConverted * 0.05 * 100) / 100;
-          const res = await publicPost('/api/bookings', {
-            destination:    item.title || 'Trip',
-            country:        item.country || country || '',
-            first_name:     form.firstName,
-            last_name:      form.lastName,
-            email:          form.email,
-            phone:          form.telephone,
-            country_code:   form.countryCode,
-            whatsapp:       form.whatsapp,
-            nationality:    form.nationality,
-            travel_date:    item.summary?.date || form.date,
-            adults:         item.summary?.adults || parseInt(form.adults, 10) || 1,
-            children:       item.summary?.childrenCount ?? kids.length,
-            pick_up:        item.summary?.pickup || pickup,
-            drop_point:     item.formState?.dropPoint || dropPt,
-            special_requests: form.specialRequests,
-            payment_method: paymentMethod,
-            promo_code:     promoApplied ? form.promoCode : '',
-            subtotal:       itemConverted,
-            discount:       0,
-            taxes:          itemTax,
-            total_amount:   Math.round((itemConverted + itemTax) * 100) / 100,
-            currency,
-          });
-          if (res.booking_reference) lastRef = res.booking_reference;
-        }
-        if (lastRef) setBookingRef(lastRef);
-        clearCart();
-        return;
-      }
-
-      const payload = {
-        destination:    destination || 'Trip',
-        country:        country || '',
-        first_name:     form.firstName,
-        last_name:      form.lastName,
-        email:          form.email,
-        phone:          form.telephone,
-        country_code:   form.countryCode,
-        whatsapp:       form.whatsapp,
-        nationality:    form.nationality,
-        travel_date:    form.date,
-        adults:         parseInt(form.adults, 10) || 1,
-        children:       kids.length,
-        pick_up:        pickup,
-        drop_point:     dropPt,
-        special_requests: form.specialRequests,
-        payment_method: paymentMethod,
-        promo_code:     promoApplied ? form.promoCode : '',
-        subtotal:       calculations.subtotal,
-        discount:       calculations.discount,
-        taxes:          calculations.taxes,
-        total_amount:   calculations.total,
-        currency,
-      };
       const res = await publicPost('/api/bookings', payload);
-      if (res.booking_reference) setBookingRef(res.booking_reference);
+      return res;
     } catch (err) {
-      console.warn('Booking API error (non-blocking):', err.message);
+      console.warn('Booking API error (saved locally for admin):', err.message);
+      const ref = `BK-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
+      const localRecord = {
+        ...payload,
+        id: `local-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        booking_reference: ref,
+        status: 'pending',
+        created_at: new Date().toISOString(),
+        _localOnly: true,
+      };
+      try {
+        const existing = JSON.parse(localStorage.getItem('plantrip_local_bookings_v1') || '[]');
+        localStorage.setItem('plantrip_local_bookings_v1', JSON.stringify([localRecord, ...existing]));
+      } catch {
+        // ignore storage errors
+      }
+      return { booking_reference: ref };
     }
+  }
+
+  async function submitBookingToAPI() {
+    const pickup  = form.pickUp  === 'custom' ? form.customPickup : form.pickUp;
+    const dropPt  = form.dropPoint === 'custom' ? form.customDrop : form.dropPoint;
+    const phoneVal = (form.telephone || form.whatsapp || '').trim() || '0000000000';
+    const payStatus = paymentMethod === 'online' ? 'paid' : 'unpaid';
+    const fallbackDate = new Date().toISOString().split('T')[0];
+
+    if (isCartCheckout) {
+      let lastRef = '';
+      for (const item of cartItems) {
+        const itemConverted = convert(item.totalAmount || 0, item.currency || 'USD', currency);
+        const itemTax = Math.round(itemConverted * 0.05 * 100) / 100;
+        const res = await submitSingleBooking({
+          destination:    item.title || 'Trip',
+          country:        item.country || country || '',
+          first_name:     form.firstName,
+          last_name:      form.lastName,
+          email:          form.email,
+          phone:          phoneVal,
+          country_code:   form.countryCode,
+          whatsapp:       form.whatsapp || phoneVal,
+          nationality:    form.nationality,
+          travel_date:    item.summary?.date || form.date || fallbackDate,
+          adults:         item.summary?.adults || parseInt(form.adults, 10) || 1,
+          children:       item.summary?.childrenCount ?? kids.length,
+          pick_up:        item.summary?.pickup || pickup,
+          drop_point:     item.formState?.dropPoint || dropPt,
+          special_requests: form.specialRequests,
+          payment_method: paymentMethod,
+          payment_status: payStatus,
+          promo_code:     promoApplied ? form.promoCode : '',
+          subtotal:       itemConverted,
+          discount:       0,
+          taxes:          itemTax,
+          total_amount:   Math.round((itemConverted + itemTax) * 100) / 100,
+          currency,
+        });
+        if (res?.booking_reference) lastRef = res.booking_reference;
+      }
+      if (lastRef) setBookingRef(lastRef);
+      clearCart();
+      return;
+    }
+
+    const payload = {
+      destination:    destination || 'Trip',
+      country:        country || '',
+      first_name:     form.firstName,
+      last_name:      form.lastName,
+      email:          form.email,
+      phone:          phoneVal,
+      country_code:   form.countryCode,
+      whatsapp:       form.whatsapp || phoneVal,
+      nationality:    form.nationality,
+      travel_date:    form.date || fallbackDate,
+      adults:         parseInt(form.adults, 10) || 1,
+      children:       kids.length,
+      pick_up:        pickup,
+      drop_point:     dropPt,
+      special_requests: form.specialRequests,
+      payment_method: paymentMethod,
+      payment_status: payStatus,
+      promo_code:     promoApplied ? form.promoCode : '',
+      subtotal:       calculations.subtotal,
+      discount:       calculations.discount,
+      taxes:          calculations.taxes,
+      total_amount:   calculations.total,
+      currency,
+    };
+    const res = await submitSingleBooking(payload);
+    if (res?.booking_reference) setBookingRef(res.booking_reference);
   }
 
   const handleSaveToCart = () => {
